@@ -76,8 +76,8 @@ Game.DrawFakeMouseCursor = false;
 Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
 Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 
-// Keep these on from launch, not just while input is locked. Otherwise, only the window
-// that was clicked last gets input, instead of every player's window.
+// Keep these on from launch, not just while input is locked. Otherwise, only 
+// the window that was clicked last gets input, instead of every player's window.
 Game.ProtoInput.RegisterRawInputHook = true;
 Game.ProtoInput.GetRawInputDataHook = true;
 Game.ProtoInput.MessageFilterHook = true;
@@ -97,20 +97,31 @@ Game.ProtoInput.BlockedMessages = [
   0x02a1 // WM_MOUSEHOVER
 ];
 
-// Enables/disables the hooks and filters that should only be active while input is locked.
+// Enables/disables the hooks and filters that should only be active while input 
+// is locked.
 function setLockHooks(handle, enabled) {
   var v = ProtoInput.Values;
 
-  // The cursor hooks are off at launch so that the game doesn't show a resize arrow.
+  // The cursor hooks are off at launch so that the game doesn't show a resize 
+  // arrow.
   var hooks = [
-    v.GetKeyStateHookID, v.GetAsyncKeyStateHookID, v.GetKeyboardStateHookID,
-    v.GetCursorPosHookID, v.SetCursorPosHookID, v.CursorVisibilityStateHookID
+    v.GetKeyStateHookID,
+    v.GetAsyncKeyStateHookID,
+    v.GetKeyboardStateHookID,
+    v.GetCursorPosHookID,
+    v.SetCursorPosHookID,
+    v.CursorVisibilityStateHookID
   ];
 
-  // WindowActivateFilter is left out because it makes buttons lose focus as they're clicked.
+  // WindowActivateFilter is left out because it makes buttons lose focus as 
+  // they're clicked.
   var filters = [
-    v.RawInputFilterID, v.MouseActivateFilterID, v.WindowActivateAppFilterID,
-    v.MouseWheelFilterID, v.MouseButtonFilterID, v.KeyboardButtonFilterID
+    v.RawInputFilterID,
+    v.MouseActivateFilterID,
+    v.WindowActivateAppFilterID,
+    v.MouseWheelFilterID,
+    v.MouseButtonFilterID,
+    v.KeyboardButtonFilterID
   ];
 
   hooks.forEach(function(id) {
@@ -133,9 +144,9 @@ function setLockHooks(handle, enabled) {
 var cursorUpdateTimer = null; // shared so that unlocking can stop it
 
 function startCursorUpdateTimer() {
-  // Sends cursor updates to every player's window, so that their cursors appear in in-game menus.
-  // Windows only sends them to the window under the real mouse, which Nucleus holds in the top left
-  // corner of the screen while input is locked.
+  // Sends cursor updates to every player's window, so that their cursors appear 
+  // in in-game menus. Windows only sends them to the window under the real mouse, 
+  // which Nucleus holds in the top left corner of the screen while input is locked.
   function sendCursorUpdatesToEveryWindow() {
     for (var i = 0; i < PlayerList.Count; i++) {
       var data = PlayerList[i].ProcessData;
@@ -156,12 +167,20 @@ function startCursorUpdateTimer() {
   }
 
   if (cursorUpdateTimer === null) {
-    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
-    cursorUpdateTimer = System.Activator.CreateInstance(System.Type.GetType(
-      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
+    // System.Threading.Timer would be simpler, but it isn't safe here. It could 
+    // run at the same time as the lock and unlock code.
+    var timerType = System.Type.GetType(
+      "System.Windows.Forms.Timer, " +
+      "System.Windows.Forms, " +
+      "Version=4.0.0.0, " +
+      "Culture=neutral, " +
+      "PublicKeyToken=b77a5c561934e089"
+    );
+    cursorUpdateTimer = System.Activator.CreateInstance(timerType);
     cursorUpdateTimer.Interval = 100; // milliseconds
     cursorUpdateTimer.add_Tick(sendCursorUpdatesToEveryWindow);
   }
+
   cursorUpdateTimer.Start();
 }
 
