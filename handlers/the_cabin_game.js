@@ -235,95 +235,87 @@ Game.ProtoInput.OnInputUnlocked = function() {
 };
 
 // ---------- Game.Play ----------
-// The game keeps its own "Window Type" setting in SettingsData.sav and reapplies it at
-// startup, overriding everything else. If the entry is missing, it goes fullscreen, which
-// stretches the picture and minimizes the window when it loses focus.
-// This sets the entry to 0 (Windowed), adding it if needed. Returns null if the file
-// isn't laid out as expected, so that we never write a damaged save.
-function setWindowed(bytes) {
-  function find(text, from) {
-    for (var i = from; i + text.length < bytes.length; i++) {
-      var j = 0;
-      while (j < text.length && bytes[i + j] === text.charCodeAt(j)) {
-        j++;
-      }
-      if (j === text.length && bytes[i + j] === 0) {
-        return i;
-      }
-    }
-    return -1;
-  }
-  function readInt(at) {
-    return bytes[at] + bytes[at + 1] * 256 + bytes[at + 2] * 65536 + bytes[at + 3] * 16777216;
-  }
-  function intBytes(n) {
-    return [n % 256, Math.floor(n / 256) % 256, Math.floor(n / 65536) % 256, Math.floor(n / 16777216) % 256];
+// The game goes fullscreen at startup unless "Window Type" is 0 (Windowed) in
+// SettingsData.sav, regardless of what the launch options say. 
+// 
+// This sets it to 0, adding it if it's missing. 
+// 
+// Returns null if the file isn't laid out as expected.
+function setWindowed(save) {
+  // These convert between numbers and how Unreal save files store them. For
+  // example, 267 is stored as the bytes 11, 1, 0, 0, because
+  // 11 + (1 * 256) = 267.
+  function bytesToInt(at) {
+    return save.charCodeAt(at) + save.charCodeAt(at + 1) * 256;
   }
 
-  var name = "Window Type";
-  var map = find("SavedGraphics", 0);
-  var type = map < 0 ? -1 : find("IntProperty", map);
-  if (type < 0) {
+  function intToBytes(n) {
+    return String.fromCharCode(n % 256, Math.floor(n / 256), 0, 0);
+  }
+
+  var windowed = 0; // the value that Window Type should have
+  var intSize = 4; // bytes in a number
+  var emptySize = 5; // unused bytes between the list's size and count
+
+  // Unreal stores the graphics settings as a list: its size in bytes, 5 empty
+  // bytes, the number of entries, then the entries.
+  var listAt = save.indexOf("SavedGraphics\0");
+  var valueType = "IntProperty\0";
+  var sizeAt = save.indexOf(valueType, listAt) + valueType.length + intSize;
+  var countAt = sizeAt + intSize + emptySize;
+  var entriesAt = countAt + intSize;
+
+  // The size doesn't include itself or the first empty byte. The list is the
+  // last thing in the file, so it should be followed by the word None.
+  var endAt = sizeAt + intSize + 1 + bytesToInt(sizeAt);
+  var endMarker = "None\0";
+
+  if (listAt < 0 || save.substr(endAt + intSize, endMarker.length) !== endMarker) {
     return null;
   }
 
-  // After the type name: 4 bytes, map size, 1 byte, 4 bytes, entry count, entries.
-  var sizeAt = type + 12 + 4;
-  var countAt = sizeAt + 9;
-  var end = sizeAt + 5 + readInt(sizeAt);
-  if (find("None", end) !== end + 4) {
+  // Each entry is the length of its name, the name, then its value.
+  var name = "Window Type\0";
+  var valueAt = save.indexOf(name, entriesAt) + name.length;
+
+  if (valueAt > entriesAt && valueAt < endAt) {
+    return save.slice(0, valueAt) + intToBytes(windowed) + save.slice(valueAt + intSize);
+  }
+
+  // Window Type is missing, so add it just before Max FPS, where the game
+  // puts it.
+  var insertAt = save.indexOf("Max FPS\0", entriesAt) - intSize;
+
+  if (insertAt < entriesAt) {
     return null;
   }
 
-  var out = [];
-  var i;
-  var existing = find(name, countAt);
-  if (existing > 0 && existing < end) {
-    for (i = 0; i < bytes.length; i++) {
-      out.push(bytes[i]);
-    }
-    for (i = 0; i < 4; i++) {
-      out[existing + name.length + 1 + i] = 0;
-    }
-    return out;
-  }
+  var entry = intToBytes(name.length) + name + intToBytes(windowed);
 
-  var entry = intBytes(name.length + 1);
-  for (i = 0; i < name.length; i++) {
-    entry.push(name.charCodeAt(i));
-  }
-  entry.push(0, 0, 0, 0, 0); // end of name, then the value 0
-
-  var maxFps = find("Max FPS", countAt); // the game writes Window Type just before this
-  var insertAt = maxFps > 0 && maxFps < end ? maxFps - 4 : end;
-  var size = intBytes(readInt(sizeAt) + entry.length);
-  var count = intBytes(readInt(countAt) + 1);
-  for (i = 0; i < bytes.length; i++) {
-    if (i === insertAt) {
-      for (var e = 0; e < entry.length; e++) {
-        out.push(entry[e]);
-      }
-    }
-    if (i >= sizeAt && i < sizeAt + 4) {
-      out.push(size[i - sizeAt]);
-    } else if (i >= countAt && i < countAt + 4) {
-      out.push(count[i - countAt]);
-    } else {
-      out.push(bytes[i]);
-    }
-  }
-  return out;
+  return save.slice(0, sizeAt) +
+    intToBytes(bytesToInt(sizeAt) + entry.length) +
+    save.slice(sizeAt + intSize, countAt) +
+    intToBytes(bytesToInt(countAt) + 1) +
+    save.slice(entriesAt, insertAt) +
+    entry +
+    save.slice(insertAt);
 }
 
 Game.Play = function() {
   Context.StartArguments =
-    " -windowed -ResX=" + Context.Width + " -ResY=" + Context.Height + " -WinX=" + Context.PosX + " -WinY=" + Context.PosY;
+    " -windowed" +
+    " -ResX=" + Context.Width +
+    " -ResY=" + Context.Height +
+    " -WinX=" + Context.PosX +
+    " -WinY=" + Context.PosY;
+
+  var configFolder = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\";
 
   // Unreal reapplies its saved resolution after launch, so make that match too.
-  var settings = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\GameUserSettings.ini";
-  if (System.IO.File.Exists(settings)) {
+  var userSettings = configFolder + "GameUserSettings.ini";
+  if (System.IO.File.Exists(userSettings)) {
     var section = "/Script/Engine.GameUserSettings";
-    Context.ModifySaveFile(settings, settings, Nucleus.SaveType.INI, [
+    Context.ModifySaveFile(userSettings, userSettings, Nucleus.SaveType.INI, [
       new Nucleus.IniSaveInfo(section, "ResolutionSizeX", Context.Width),
       new Nucleus.IniSaveInfo(section, "ResolutionSizeY", Context.Height),
       new Nucleus.IniSaveInfo(section, "LastUserConfirmedResolutionSizeX", Context.Width),
@@ -333,39 +325,34 @@ Game.Play = function() {
       new Nucleus.IniSaveInfo(section, "PreferredFullscreenMode", 2)
     ]);
   } else {
-    Context.Log("the cabin game: settings file not found at " + settings);
+    Context.Log("the cabin game: settings file not found at " + userSettings);
   }
 
-  // By default Unreal keeps the width of the view and crops the height, which looks zoomed
-  // in when the screen is split top and bottom. Keep the height instead, except for tall windows.
-  var engine = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\Engine.ini";
+  // Unreal crops the top and bottom of the view in wide windows, which looks
+  // zoomed in. Keep the full height instead, except in tall windows.
   var axis = Context.AspectRatioDecimal < 1.2 ? "AspectRatio_MaintainXFOV" : "AspectRatio_MaintainYFOV";
-  Context.ModifySaveFile(engine, engine, Nucleus.SaveType.INI, [
+  var engineSettings = configFolder + "Engine.ini";
+  Context.ModifySaveFile(engineSettings, engineSettings, Nucleus.SaveType.INI, [
     new Nucleus.IniSaveInfo("/Script/Engine.LocalPlayer", "AspectRatioAxisConstraint", axis)
   ]);
 
-  // Make the window a fixed size for the player. A resizable window shows resize arrows when
-  // a cursor touches its corners or edges.
-  var game = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\Game.ini";
-  Context.ModifySaveFile(game, game, Nucleus.SaveType.INI, [
+  // Resizable windows show resize arrows when a cursor touches their edges.
+  var gameConfig = configFolder + "Game.ini";
+  Context.ModifySaveFile(gameConfig, gameConfig, Nucleus.SaveType.INI, [
     new Nucleus.IniSaveInfo("/Script/EngineSettings.GeneralProjectSettings", "bAllowWindowResize", "False")
   ]);
 
-  Context.Log(
-    "the cabin game: before launch, Engine.ini exists: " + System.IO.File.Exists(engine) + ", Game.ini exists: " + System.IO.File.Exists(game)
-  );
-
-  // This is the player's own split-screen copy, not your normal save.
-  var gameSettings = Context.EnvironmentPlayer + Context.UserProfileSavePath + "\\SettingsData.sav";
-  if (System.IO.File.Exists(gameSettings)) {
-    var windowed = setWindowed(System.IO.File.ReadAllBytes(gameSettings));
+  // This is the player's own copy, not the normal Steam save.
+  var savedSettings = Context.EnvironmentPlayer + Context.UserProfileSavePath + "\\SettingsData.sav";
+  if (System.IO.File.Exists(savedSettings)) {
+    var latin1 = System.Text.Encoding.GetEncoding("ISO-8859-1"); // one character per byte
+    var windowed = setWindowed(System.IO.File.ReadAllText(savedSettings, latin1));
     if (windowed !== null) {
-      System.IO.File.WriteAllBytes(gameSettings, windowed);
-      Context.Log("the cabin game: Window Type set to Windowed");
+      System.IO.File.WriteAllText(savedSettings, windowed, latin1);
     } else {
-      Context.Log("the cabin game: unexpected layout, left unchanged: " + gameSettings);
+      Context.Log("the cabin game: unexpected layout, left unchanged: " + savedSettings);
     }
   } else {
-    Context.Log("the cabin game: game settings not found at " + gameSettings);
+    Context.Log("the cabin game: game settings not found at " + savedSettings);
   }
 };
