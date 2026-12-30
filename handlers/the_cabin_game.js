@@ -1,4 +1,9 @@
-// Nucleus Co-op handler for The Cabin Game (Steam) - Nucleus Co-op handler
+// Nucleus Co-op handler for The Cabin Game.
+//
+// Game install: https://store.steampowered.com/app/4406280/the_cabin_game/
+// 
+// This handler is designed to work with the Steam edition of the game. Any
+// other versions will need testing and potential modifications to this script. 
 
 // ---------- Game info ----------
 Game.GameName = "The Cabin Game";
