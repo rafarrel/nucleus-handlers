@@ -97,25 +97,37 @@ Game.ProtoInput.BlockedMessages = [
   0x02a1 // WM_MOUSEHOVER
 ];
 
-// Turned on when input locks. If the cursor hooks are on from launch, the game shows a resize arrow.
-function lockHooks() {
+// Enables/disables the hooks and filters that should only be active while input is locked.
+function setLockHooks(handle, enabled) {
   var v = ProtoInput.Values;
-  return [
+
+  // The cursor hooks are off at launch so that the game doesn't show a resize arrow.
+  var hooks = [
     v.GetKeyStateHookID, v.GetAsyncKeyStateHookID, v.GetKeyboardStateHookID,
     v.GetCursorPosHookID, v.SetCursorPosHookID, v.CursorVisibilityStateHookID
   ];
-}
 
-// Left out on purpose:
-// - MouseMoveFilter can badly hurt performance.
-// - WindowActivateFilter turns "activated by a click" into plain "activated", and Unreal then
-//   moves focus away from whatever the player just clicked.
-function lockFilters() {
-  var v = ProtoInput.Values;
-  return [
+  // WindowActivateFilter is left out because it makes buttons lose focus as they're clicked.
+  var filters = [
     v.RawInputFilterID, v.MouseActivateFilterID, v.WindowActivateAppFilterID,
     v.MouseWheelFilterID, v.MouseButtonFilterID, v.KeyboardButtonFilterID
   ];
+
+  hooks.forEach(function(id) {
+    if (enabled) {
+      ProtoInput.InstallHook(handle, id);
+    } else {
+      ProtoInput.UninstallHook(handle, id);
+    }
+  });
+
+  filters.forEach(function(id) {
+    if (enabled) {
+      ProtoInput.EnableMessageFilter(handle, id);
+    } else {
+      ProtoInput.DisableMessageFilter(handle, id);
+    }
+  });
 }
 
 // Sends WM_ACTIVATE and WM_ACTIVATEAPP to every window at this interval in milliseconds.
@@ -134,7 +146,9 @@ var cursorTimer = null;
 function sendCursorUpdates() {
   for (var i = 0; i < PlayerList.Count; i++) {
     var data = PlayerList[i].ProcessData;
-    if (!data || !data.HWnd) continue;
+    if (!data || !data.HWnd) {
+      continue;
+    }
     var hwnd = data.HWnd.NativePtr;
     importNamespace("Win32").Functions.PostMessage(hwnd, 0x0020, hwnd.ToInt32(), 0x02000001); // WM_SETCURSOR
   }
@@ -151,12 +165,9 @@ function startCursorUpdates() {
 }
 
 Game.ProtoInput.OnInputLocked = function() {
-  var hooks = lockHooks();
-  var filters = lockFilters();
   for (var i = 0; i < PlayerList.Count; i++) {
     var handle = PlayerList[i].ProtoInputInstanceHandle;
-    for (var h = 0; h < hooks.length; h++) ProtoInput.InstallHook(handle, hooks[h]);
-    for (var f = 0; f < filters.length; f++) ProtoInput.EnableMessageFilter(handle, filters[f]);
+    setLockHooks(handle, true);
 
     // The default drawing leaves trails when Windows display scaling is above 100%.
     // The Fix version doesn't.
@@ -169,20 +180,21 @@ Game.ProtoInput.OnInputLocked = function() {
   // takes focus away from buttons as they are being clicked.
   focusMessages(25); // milliseconds
   System.Threading.Thread.Sleep(200); // milliseconds
-  for (var p = 0; p < PlayerList.Count; p++) ProtoInput.StopFocusMessageLoop(PlayerList[p].ProtoInputInstanceHandle);
+  for (var p = 0; p < PlayerList.Count; p++) {
+    ProtoInput.StopFocusMessageLoop(PlayerList[p].ProtoInputInstanceHandle);
+  }
 
   startCursorUpdates();
 };
 
 Game.ProtoInput.OnInputUnlocked = function() {
-  if (cursorTimer !== null) cursorTimer.Stop();
+  if (cursorTimer !== null) {
+    cursorTimer.Stop();
+  }
 
-  var hooks = lockHooks();
-  var filters = lockFilters();
   for (var i = 0; i < PlayerList.Count; i++) {
     var handle = PlayerList[i].ProtoInputInstanceHandle;
-    for (var h = 0; h < hooks.length; h++) ProtoInput.UninstallHook(handle, hooks[h]);
-    for (var f = 0; f < filters.length; f++) ProtoInput.DisableMessageFilter(handle, filters[f]);
+    setLockHooks(handle, false);
     ProtoInput.SetDrawFakeCursor(handle, false);
     ProtoInput.StopFocusMessageLoop(handle);
     ProtoInput.SetRawInputBypass(handle, true);
@@ -199,8 +211,12 @@ function setWindowed(bytes) {
   function find(text, from) {
     for (var i = from; i + text.length < bytes.length; i++) {
       var j = 0;
-      while (j < text.length && bytes[i + j] === text.charCodeAt(j)) j++;
-      if (j === text.length && bytes[i + j] === 0) return i;
+      while (j < text.length && bytes[i + j] === text.charCodeAt(j)) {
+        j++;
+      }
+      if (j === text.length && bytes[i + j] === 0) {
+        return i;
+      }
     }
     return -1;
   }
@@ -214,25 +230,35 @@ function setWindowed(bytes) {
   var name = "Window Type";
   var map = find("SavedGraphics", 0);
   var type = map < 0 ? -1 : find("IntProperty", map);
-  if (type < 0) return null;
+  if (type < 0) {
+    return null;
+  }
 
   // After the type name: 4 bytes, map size, 1 byte, 4 bytes, entry count, entries.
   var sizeAt = type + 12 + 4;
   var countAt = sizeAt + 9;
   var end = sizeAt + 5 + readInt(sizeAt);
-  if (find("None", end) !== end + 4) return null;
+  if (find("None", end) !== end + 4) {
+    return null;
+  }
 
   var out = [];
   var i;
   var existing = find(name, countAt);
   if (existing > 0 && existing < end) {
-    for (i = 0; i < bytes.length; i++) out.push(bytes[i]);
-    for (i = 0; i < 4; i++) out[existing + name.length + 1 + i] = 0;
+    for (i = 0; i < bytes.length; i++) {
+      out.push(bytes[i]);
+    }
+    for (i = 0; i < 4; i++) {
+      out[existing + name.length + 1 + i] = 0;
+    }
     return out;
   }
 
   var entry = intBytes(name.length + 1);
-  for (i = 0; i < name.length; i++) entry.push(name.charCodeAt(i));
+  for (i = 0; i < name.length; i++) {
+    entry.push(name.charCodeAt(i));
+  }
   entry.push(0, 0, 0, 0, 0); // end of name, then the value 0
 
   var maxFps = find("Max FPS", countAt); // the game writes Window Type just before this
@@ -240,10 +266,18 @@ function setWindowed(bytes) {
   var size = intBytes(readInt(sizeAt) + entry.length);
   var count = intBytes(readInt(countAt) + 1);
   for (i = 0; i < bytes.length; i++) {
-    if (i === insertAt) for (var e = 0; e < entry.length; e++) out.push(entry[e]);
-    if (i >= sizeAt && i < sizeAt + 4) out.push(size[i - sizeAt]);
-    else if (i >= countAt && i < countAt + 4) out.push(count[i - countAt]);
-    else out.push(bytes[i]);
+    if (i === insertAt) {
+      for (var e = 0; e < entry.length; e++) {
+        out.push(entry[e]);
+      }
+    }
+    if (i >= sizeAt && i < sizeAt + 4) {
+      out.push(size[i - sizeAt]);
+    } else if (i >= countAt && i < countAt + 4) {
+      out.push(count[i - countAt]);
+    } else {
+      out.push(bytes[i]);
+    }
   }
   return out;
 }
