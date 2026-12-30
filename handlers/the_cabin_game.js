@@ -54,7 +54,11 @@ Game.Description =
   "Supports keyboard and mouse only.\n\n" +
   "Run the game once through Steam before using this handler.\n\n" +
   "Once all instances have loaded, press END to lock input so each player " +
-  "controls their own instance.";
+  "controls their own instance.\n\n" +
+  "Don't change the resolution or window type in the game's settings. It's " +
+  "normal for the resolution shown there to not match your window. Each " +
+  "window is already set to the right size.\n\n" +
+  "If you change it by accident, restart the game through Nucleus.";
 
 // ---------- Support for multiple mice and keyboards ----------
 Game.SupportsMultipleKeyboardsAndMice = true;
@@ -144,9 +148,55 @@ function setLockHooks(handle, enabled) {
   });
 }
 
-var cursorUpdateTimer = null; // shared so that unlocking can stop it
+// Locking input moves the real focus to Nucleus, so tell each game instance
+// that it's still active. Only do this for a moment, because repeating it
+// deselects buttons as they're clicked.
+function tellGamesTheyAreActive() {
+  for (var i = 0; i < PlayerList.Count; i++) {
+    ProtoInput.StartFocusMessageLoop(
+      PlayerList[i].ProtoInputInstanceHandle,
+      25, // milliseconds
+      true, // WM_ACTIVATE
+      true, // WM_ACTIVATEAPP
+      false, // WM_NCACTIVATE
+      false, // WM_SETFOCUS
+      false // WM_MOUSEACTIVATE
+    );
+  }
 
-function startCursorUpdateTimer() {
+  System.Threading.Thread.Sleep(200); // milliseconds
+
+  for (var j = 0; j < PlayerList.Count; j++) {
+    ProtoInput.StopFocusMessageLoop(PlayerList[j].ProtoInputInstanceHandle);
+  }
+}
+
+// Nucleus resizes, moves and removes the border of each window, one step at a
+// time. This counts how many of those steps are done for all players.
+function countWindowStepsDone() {
+  var steps = 0;
+
+  for (var i = 0; i < PlayerList.Count; i++) {
+    var data = PlayerList[i].ProcessData;
+
+    if (!data) {
+      continue;
+    }
+
+    steps += data.Status;
+
+    if (data.Finished) {
+      steps++;
+    }
+  }
+
+  return steps;
+}
+
+var windowStepsDone = 0;
+var lockedTimer = null; // runs while input is locked
+
+function startLockedTimer() {
   // Sends cursor updates to every player's window, so that their cursors appear
   // in the game's menus. Windows only sends them to the window under the real
   // mouse, which Nucleus holds in the top left corner of the screen while input
@@ -170,7 +220,19 @@ function startCursorUpdateTimer() {
     }
   }
 
-  if (cursorUpdateTimer === null) {
+  // Nucleus can still be setting up the windows for about 30 seconds after the
+  // games open. If input is already locked, each step can make that game think
+  // it's no longer active, so its mouse stops working.
+  function keepGamesActiveDuringSetup() {
+    var stepsDone = countWindowStepsDone();
+
+    if (stepsDone !== windowStepsDone) {
+      windowStepsDone = stepsDone;
+      tellGamesTheyAreActive();
+    }
+  }
+
+  if (lockedTimer === null) {
     // System.Threading.Timer would be simpler, but it isn't safe here. It could
     // run at the same time as the lock and unlock code.
     var timerType = System.Type.GetType(
@@ -180,12 +242,13 @@ function startCursorUpdateTimer() {
       "Culture=neutral, " +
       "PublicKeyToken=b77a5c561934e089"
     );
-    cursorUpdateTimer = System.Activator.CreateInstance(timerType);
-    cursorUpdateTimer.Interval = 100; // milliseconds
-    cursorUpdateTimer.add_Tick(sendCursorUpdatesToEveryWindow);
+    lockedTimer = System.Activator.CreateInstance(timerType);
+    lockedTimer.Interval = 100; // milliseconds
+    lockedTimer.add_Tick(sendCursorUpdatesToEveryWindow);
+    lockedTimer.add_Tick(keepGamesActiveDuringSetup);
   }
 
-  cursorUpdateTimer.Start();
+  lockedTimer.Start();
 }
 
 Game.ProtoInput.OnInputLocked = function() {
@@ -200,33 +263,14 @@ Game.ProtoInput.OnInputLocked = function() {
     ProtoInput.SetRawInputBypass(handle, false);
   }
 
-  // Locking input moves the real focus to Nucleus, so tell each game instance
-  // that it's still active. Only do this for a moment, because repeating it
-  // deselects buttons as they're clicked.
-  for (var j = 0; j < PlayerList.Count; j++) {
-    ProtoInput.StartFocusMessageLoop(
-      PlayerList[j].ProtoInputInstanceHandle,
-      25, // milliseconds
-      true, // WM_ACTIVATE
-      true, // WM_ACTIVATEAPP
-      false, // WM_NCACTIVATE
-      false, // WM_SETFOCUS
-      false // WM_MOUSEACTIVATE
-    );
-  }
-
-  System.Threading.Thread.Sleep(200); // milliseconds
-
-  for (var k = 0; k < PlayerList.Count; k++) {
-    ProtoInput.StopFocusMessageLoop(PlayerList[k].ProtoInputInstanceHandle);
-  }
-
-  startCursorUpdateTimer();
+  windowStepsDone = countWindowStepsDone();
+  tellGamesTheyAreActive();
+  startLockedTimer();
 };
 
 Game.ProtoInput.OnInputUnlocked = function() {
-  if (cursorUpdateTimer !== null) {
-    cursorUpdateTimer.Stop();
+  if (lockedTimer !== null) {
+    lockedTimer.Stop();
   }
 
   for (var i = 0; i < PlayerList.Count; i++) {
