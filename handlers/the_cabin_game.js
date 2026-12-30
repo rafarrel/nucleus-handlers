@@ -130,7 +130,6 @@ Game.ProtoInput.FocusHooks = true;
 // show one of its own, so players can't see where they point without this.
 // (Game.ProtoInput.DrawFakeCursor is left off on purpose, because it draws from launch.)
 var drawCursors = true;
-Game.ProtoInput.EnableToggleFakeCursorVisibilityShortcut = true; // TEMP: Escape menu test (Home key)
 
 Game.ProtoInput.SendMouseWheelMessages = true;
 Game.ProtoInput.SendMouseButtonMessages = true;
@@ -172,6 +171,29 @@ function focusMessages(interval) {
   }
 }
 
+// Windows only sends cursor updates to the window under the real mouse, and Nucleus parks that
+// in the top left window while input is locked. Without these, the other players' cursors stay
+// hidden when they open a menu during a match.
+var cursorTimer = null;
+function sendCursorUpdates() {
+  for (var i = 0; i < PlayerList.Count; i++) {
+    var data = PlayerList[i].ProcessData;
+    if (!data || !data.HWnd) continue;
+    var hwnd = data.HWnd.NativePtr;
+    importNamespace("Win32").Functions.PostMessage(hwnd, 0x0020, hwnd.ToInt32(), 0x02000001); // WM_SETCURSOR
+  }
+}
+function startCursorUpdates() {
+  if (cursorTimer === null) {
+    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
+    cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
+      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
+    cursorTimer.Interval = 100; // milliseconds
+    cursorTimer.add_Tick(sendCursorUpdates);
+  }
+  cursorTimer.Start();
+}
+
 Game.ProtoInput.OnInputLocked = function() {
   var hooks = lockHooks();
   var filters = lockFilters();
@@ -192,9 +214,13 @@ Game.ProtoInput.OnInputLocked = function() {
   focusMessages(25);
   System.Threading.Thread.Sleep(200);
   for (var p = 0; p < PlayerList.Count; p++) ProtoInput.StopFocusMessageLoop(PlayerList[p].ProtoInputInstanceHandle);
+
+  startCursorUpdates();
 };
 
 Game.ProtoInput.OnInputUnlocked = function() {
+  if (cursorTimer !== null) cursorTimer.Stop();
+
   var hooks = lockHooks();
   var filters = lockFilters();
   for (var i = 0; i < PlayerList.Count; i++) {
