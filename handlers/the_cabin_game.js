@@ -189,15 +189,16 @@ Game.ProtoInput.OnInputLocked = function() {
     var handle = PlayerList[i].ProtoInputInstanceHandle;
     setLockHooks(handle, true);
 
-    // The default drawing leaves trails when Windows display scaling is above 100%.
-    // The Fix version doesn't.
+    // Without this fix, cursors leave trails when Windows display scaling is
+    // above 100%.
     ProtoInput.SetDrawFakeCursorFix(handle, true);
     ProtoInput.SetDrawFakeCursor(handle, true);
     ProtoInput.SetRawInputBypass(handle, false);
   }
 
-  // Locking input moves the real focus to Nucleus, so tell each game that it's still active.
-  // Only do this for a moment, because repeating it deselects buttons as they're clicked.
+  // Locking input moves the real focus to Nucleus, so tell each game instance
+  // that it's still active. Only do this for a moment, because repeating it
+  // deselects buttons as they're clicked.
   for (var j = 0; j < PlayerList.Count; j++) {
     ProtoInput.StartFocusMessageLoop(
       PlayerList[j].ProtoInputInstanceHandle,
