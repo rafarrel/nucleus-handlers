@@ -97,6 +97,32 @@ Game.ProtoInput.BlockedMessages = [
   0x02a1 // WM_MOUSEHOVER
 ];
 
+// Windows only sends cursor updates to the window under the real mouse, which is parked in the
+// top left. Send them to every window, or the other players' cursors stay hidden in menus.
+var cursorTimer = null;
+
+function sendCursorUpdates() {
+  for (var i = 0; i < PlayerList.Count; i++) {
+    var data = PlayerList[i].ProcessData;
+    if (!data || !data.HWnd) {
+      continue;
+    }
+    var hwnd = data.HWnd.NativePtr;
+    importNamespace("Win32").Functions.PostMessage(hwnd, 0x0020, hwnd.ToInt32(), 0x02000001); // WM_SETCURSOR
+  }
+}
+
+function startCursorUpdates() {
+  if (cursorTimer === null) {
+    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
+    cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
+      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
+    cursorTimer.Interval = 100; // milliseconds
+    cursorTimer.add_Tick(sendCursorUpdates);
+  }
+  cursorTimer.Start();
+}
+
 // Enables/disables the hooks and filters that should only be active while input is locked.
 function setLockHooks(handle, enabled) {
   var v = ProtoInput.Values;
@@ -128,31 +154,6 @@ function setLockHooks(handle, enabled) {
       ProtoInput.DisableMessageFilter(handle, id);
     }
   });
-}
-
-// Windows only sends cursor updates to the window under the real mouse, and Nucleus parks that
-// in the top left window while input is locked. Without these, the other players' cursors stay
-// hidden when they open a menu during a match.
-var cursorTimer = null;
-function sendCursorUpdates() {
-  for (var i = 0; i < PlayerList.Count; i++) {
-    var data = PlayerList[i].ProcessData;
-    if (!data || !data.HWnd) {
-      continue;
-    }
-    var hwnd = data.HWnd.NativePtr;
-    importNamespace("Win32").Functions.PostMessage(hwnd, 0x0020, hwnd.ToInt32(), 0x02000001); // WM_SETCURSOR
-  }
-}
-function startCursorUpdates() {
-  if (cursorTimer === null) {
-    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
-    cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
-      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
-    cursorTimer.Interval = 100; // milliseconds
-    cursorTimer.add_Tick(sendCursorUpdates);
-  }
-  cursorTimer.Start();
 }
 
 Game.ProtoInput.OnInputLocked = function() {
