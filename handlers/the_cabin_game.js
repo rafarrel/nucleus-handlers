@@ -30,7 +30,8 @@ Game.UserProfileConfigPath = "AppData\\Local\\the_cabin_game\\Saved\\Config";
 Game.UserProfileSavePath = "AppData\\Local\\the_cabin_game\\Saved\\SaveGames";
 
 // ---------- Focus ----------
-Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the real title ends in two spaces
+// The game's real window title ends in two spaces.
+Game.Hook.ForceFocusWindowName = "the_cabin_game  ";
 
 // ---------- Window manipulation ----------
 Game.SetWindowHookStart = true;
@@ -52,7 +53,8 @@ Game.HideCursor = true;
 Game.Description =
   "Supports keyboard and mouse only.\n\n" +
   "Run the game once through Steam before using this handler.\n\n" +
-  "Once all instances have loaded, press END to lock input so each player controls their own instance.";
+  "Once all instances have loaded, press END to lock input so each player " +
+  "controls their own instance.";
 
 // ---------- Support for multiple mice and keyboards ----------
 Game.SupportsMultipleKeyboardsAndMice = true;
@@ -76,8 +78,9 @@ Game.DrawFakeMouseCursor = false;
 Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
 Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 
-// Keep these on from launch, not just while input is locked. Otherwise, only 
-// the window that was clicked last gets input, instead of every player's window.
+// Keep these on from launch, not just while input is locked. Otherwise, only
+// the window that was clicked last gets input, instead of every player's
+// window.
 Game.ProtoInput.RegisterRawInputHook = true;
 Game.ProtoInput.GetRawInputDataHook = true;
 Game.ProtoInput.MessageFilterHook = true;
@@ -97,12 +100,12 @@ Game.ProtoInput.BlockedMessages = [
   0x02a1 // WM_MOUSEHOVER
 ];
 
-// Enables/disables the hooks and filters that should only be active while input 
+// Enables/disables the hooks and filters that should only be active while input
 // is locked.
 function setLockHooks(handle, enabled) {
   var v = ProtoInput.Values;
 
-  // The cursor hooks are off at launch so that the game doesn't show a resize 
+  // The cursor hooks are off at launch so that the game doesn't show a resize
   // arrow.
   var hooks = [
     v.GetKeyStateHookID,
@@ -113,7 +116,7 @@ function setLockHooks(handle, enabled) {
     v.CursorVisibilityStateHookID
   ];
 
-  // WindowActivateFilter is left out because it makes buttons lose focus as 
+  // WindowActivateFilter is left out because it makes buttons lose focus as
   // they're clicked.
   var filters = [
     v.RawInputFilterID,
@@ -144,9 +147,10 @@ function setLockHooks(handle, enabled) {
 var cursorUpdateTimer = null; // shared so that unlocking can stop it
 
 function startCursorUpdateTimer() {
-  // Sends cursor updates to every player's window, so that their cursors appear 
-  // in in-game menus. Windows only sends them to the window under the real mouse, 
-  // which Nucleus holds in the top left corner of the screen while input is locked.
+  // Sends cursor updates to every player's window, so that their cursors appear
+  // in the game's menus. Windows only sends them to the window under the real
+  // mouse, which Nucleus holds in the top left corner of the screen while input
+  // is locked.
   function sendCursorUpdatesToEveryWindow() {
     for (var i = 0; i < PlayerList.Count; i++) {
       var data = PlayerList[i].ProcessData;
@@ -167,7 +171,7 @@ function startCursorUpdateTimer() {
   }
 
   if (cursorUpdateTimer === null) {
-    // System.Threading.Timer would be simpler, but it isn't safe here. It could 
+    // System.Threading.Timer would be simpler, but it isn't safe here. It could
     // run at the same time as the lock and unlock code.
     var timerType = System.Type.GetType(
       "System.Windows.Forms.Timer, " +
@@ -235,9 +239,7 @@ Game.ProtoInput.OnInputUnlocked = function() {
 };
 
 // ---------- Game.Play ----------
-// The game goes fullscreen at startup unless "Window Type" is 0 (Windowed) in
-// SettingsData.sav, regardless of what the launch options say.
-//
+// Sets "Window Type" to 0 (Windowed) in the text of SettingsData.sav.
 // Returns null if the file isn't laid out as expected.
 function setWindowed(save) {
   // Unreal save files store numbers as 4 bytes. For example, 12 is 12, 0, 0, 0.
@@ -256,7 +258,11 @@ function setWindowed(save) {
 
   if (nameAt >= 0) {
     var valueAt = nameAt + name.length;
-    return save.slice(0, valueAt) + windowed + save.slice(valueAt + windowed.length);
+    return (
+      save.slice(0, valueAt) +
+      windowed +
+      save.slice(valueAt + windowed.length)
+    );
   }
 
   // New players don't have any graphics settings yet, and older versions of the
@@ -281,7 +287,11 @@ function setWindowed(save) {
     return null;
   }
 
-  return save.slice(0, listAt < 0 ? endAt : listAt) + graphicsSettings + save.slice(endAt);
+  return (
+    save.slice(0, listAt < 0 ? endAt : listAt) +
+    graphicsSettings +
+    save.slice(endAt)
+  );
 }
 
 Game.Play = function() {
@@ -292,7 +302,10 @@ Game.Play = function() {
     " -WinX=" + Context.PosX +
     " -WinY=" + Context.PosY;
 
-  var configFolder = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\";
+  var configFolder =
+    Context.EnvironmentPlayer +
+    Context.UserProfileConfigPath +
+    "\\Windows\\";
 
   // Unreal crops the top and bottom of the view in wide windows, which looks
   // zoomed in. Show more of the game instead, so nothing is cut off.
@@ -320,26 +333,53 @@ Game.Play = function() {
 
   var engineSettings = configFolder + "Engine.ini";
   Context.ModifySaveFile(engineSettings, engineSettings, Nucleus.SaveType.INI, [
-    new Nucleus.IniSaveInfo("/Script/Engine.LocalPlayer", "AspectRatioAxisConstraint", axis)
+    new Nucleus.IniSaveInfo(
+      "/Script/Engine.LocalPlayer",
+      "AspectRatioAxisConstraint",
+      axis
+    )
   ]);
 
   // Resizable windows show resize arrows when a cursor touches their edges.
   var gameConfig = configFolder + "Game.ini";
   Context.ModifySaveFile(gameConfig, gameConfig, Nucleus.SaveType.INI, [
-    new Nucleus.IniSaveInfo("/Script/EngineSettings.GeneralProjectSettings", "bAllowWindowResize", "False")
+    new Nucleus.IniSaveInfo(
+      "/Script/EngineSettings.GeneralProjectSettings",
+      "bAllowWindowResize",
+      "False"
+    )
   ]);
 
-  // This is the player's own copy, not the normal Steam save.
-  var savedSettings = Context.EnvironmentPlayer + Context.UserProfileSavePath + "\\SettingsData.sav";
-  if (System.IO.File.Exists(savedSettings)) {
-    var latin1 = System.Text.Encoding.GetEncoding("ISO-8859-1"); // one character per byte
-    var windowed = setWindowed(System.IO.File.ReadAllText(savedSettings, latin1));
-    if (windowed !== null) {
-      System.IO.File.WriteAllText(savedSettings, windowed, latin1);
-    } else {
-      Context.Log("the cabin game: unexpected layout, left unchanged: " + savedSettings);
-    }
-  } else {
-    Context.Log("the cabin game: game settings not found at " + savedSettings);
+  // -windowed only applies while the game starts. It then switches to the
+  // window mode in its own settings, which is fullscreen unless the player
+  // changed it.
+  //
+  // To keep it windowed, the code below changes that setting in the player's
+  // SettingsData.sav.
+  //
+  // This is the player's own copy, so their normal Steam settings stay the
+  // same.
+  var settingsFile =
+    Context.EnvironmentPlayer +
+    Context.UserProfileSavePath +
+    "\\SettingsData.sav";
+
+  if (!System.IO.File.Exists(settingsFile)) {
+    Context.Log("The Cabin Game: settings file not found: " + settingsFile);
+    return;
   }
+
+  var oneCharPerByte = System.Text.Encoding.GetEncoding("ISO-8859-1");
+  var settings = System.IO.File.ReadAllText(settingsFile, oneCharPerByte);
+  var windowedSettings = setWindowed(settings);
+
+  if (windowedSettings === null) {
+    Context.Log(
+      "The Cabin Game: settings file not recognized, left unchanged: " +
+      settingsFile
+    );
+    return;
+  }
+
+  System.IO.File.WriteAllText(settingsFile, windowedSettings, oneCharPerByte);
 };
