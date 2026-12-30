@@ -43,12 +43,10 @@ Game.Hook.CustomDllEnabled = false;
 Game.UseGoldberg = true;
 
 // ---------- Extra ----------
-Game.HandlerInterval = 100;
-Game.PauseBetweenProcessGrab = 5;
+Game.HandlerInterval = 100; // milliseconds
+Game.PauseBetweenProcessGrab = 5; // seconds
 Game.PauseBetweenStarts = 5; // seconds
 Game.HideTaskbar = true;
-// Keeps the real Windows cursor hidden over the game. Otherwise it stays visible
-// in the top left corner of the screen, where Nucleus holds it while input is locked.
 Game.HideCursor = true;
 
 Game.Description =
@@ -58,9 +56,10 @@ Game.Description =
 
 // ---------- Support for multiple mice and keyboards ----------
 Game.SupportsMultipleKeyboardsAndMice = true;
-Game.LockInputSuspendsExplorer = true; // stops Alt+Tab and the Start menu triggering mid-game
+Game.LockInputSuspendsExplorer = true;
 
-// Nucleus's older input system is on by default and conflicts with Proto Input.
+// Keep these all set to false. Nucleus's older input system is on by default
+// and conflicts with Proto Input, which this handler is using.
 Game.HookSetCursorPos = false;
 Game.HookGetCursorPos = false;
 Game.HookGetKeyState = false;
@@ -145,7 +144,7 @@ function startCursorUpdates() {
     // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
     cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
       "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
-    cursorTimer.Interval = 100;
+    cursorTimer.Interval = 100; // milliseconds
     cursorTimer.add_Tick(sendCursorUpdates);
   }
   cursorTimer.Start();
@@ -168,8 +167,8 @@ Game.ProtoInput.OnInputLocked = function() {
 
   // Tell every window at once that it is active, then stop. Repeating this while playing
   // takes focus away from buttons as they are being clicked.
-  focusMessages(25);
-  System.Threading.Thread.Sleep(200);
+  focusMessages(25); // milliseconds
+  System.Threading.Thread.Sleep(200); // milliseconds
   for (var p = 0; p < PlayerList.Count; p++) ProtoInput.StopFocusMessageLoop(PlayerList[p].ProtoInputInstanceHandle);
 
   startCursorUpdates();
