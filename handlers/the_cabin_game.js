@@ -236,69 +236,52 @@ Game.ProtoInput.OnInputUnlocked = function() {
 
 // ---------- Game.Play ----------
 // The game goes fullscreen at startup unless "Window Type" is 0 (Windowed) in
-// SettingsData.sav, regardless of what the launch options say. 
-// 
-// This sets it to 0, adding it if it's missing. 
-// 
+// SettingsData.sav, regardless of what the launch options say.
+//
 // Returns null if the file isn't laid out as expected.
 function setWindowed(save) {
-  // These convert between numbers and how Unreal save files store them. For
-  // example, 267 is stored as the bytes 11, 1, 0, 0, because
-  // 11 + (1 * 256) = 267.
-  function bytesToInt(at) {
-    return save.charCodeAt(at) + save.charCodeAt(at + 1) * 256;
+  // Unreal save files store numbers as 4 bytes. For example, 12 is 12, 0, 0, 0.
+  function number(n) {
+    return String.fromCharCode(n, 0, 0, 0);
   }
 
-  function intToBytes(n) {
-    return String.fromCharCode(n % 256, Math.floor(n / 256), 0, 0);
+  // They store text as its length, then the text, then a 0 to mark the end.
+  function text(value) {
+    return number(value.length + 1) + value + "\0";
   }
 
-  var windowed = 0; // the value that Window Type should have
-  var intSize = 4; // bytes in a number
-  var emptySize = 5; // unused bytes between the list's size and count
+  var name = text("Window Type");
+  var windowed = number(0);
+  var nameAt = save.indexOf(name);
 
-  // Unreal stores the graphics settings as a list: its size in bytes, 5 empty
-  // bytes, the number of entries, then the entries.
-  var listAt = save.indexOf("SavedGraphics\0");
-  var valueType = "IntProperty\0";
-  var sizeAt = save.indexOf(valueType, listAt) + valueType.length + intSize;
-  var countAt = sizeAt + intSize + emptySize;
-  var entriesAt = countAt + intSize;
+  if (nameAt >= 0) {
+    var valueAt = nameAt + name.length;
+    return save.slice(0, valueAt) + windowed + save.slice(valueAt + windowed.length);
+  }
 
-  // The size doesn't include itself or the first empty byte. The list is the
-  // last thing in the file, so it should be followed by the word None.
-  var endAt = sizeAt + intSize + 1 + bytesToInt(sizeAt);
-  var endMarker = "None\0";
+  // New players don't have any graphics settings yet, and older versions of the
+  // game didn't have Window Type. Give both a new list with only that setting.
+  var contents =
+    number(0) + // how many settings to remove
+    number(1) + // how many settings to add
+    name + windowed; // the setting to add and its value
 
-  if (listAt < 0 || save.substr(endAt + intSize, endMarker.length) !== endMarker) {
+  var graphicsSettings =
+    text("SavedGraphics") + // the list's name
+    text("MapProperty") + number(2) + // it's made of 2 types:
+    text("StrProperty") + number(0) + // names, which are text
+    text("IntProperty") + number(0) + // values, which are numbers
+    number(contents.length) + "\0" + // size in bytes, then an empty byte
+    contents;
+
+  var listAt = save.indexOf(text("SavedGraphics"));
+  var endAt = save.lastIndexOf(text("None"));
+
+  if (endAt < 0) {
     return null;
   }
 
-  // Each entry is the length of its name, the name, then its value.
-  var name = "Window Type\0";
-  var valueAt = save.indexOf(name, entriesAt) + name.length;
-
-  if (valueAt > entriesAt && valueAt < endAt) {
-    return save.slice(0, valueAt) + intToBytes(windowed) + save.slice(valueAt + intSize);
-  }
-
-  // Window Type is missing, so add it just before Max FPS, where the game
-  // puts it.
-  var insertAt = save.indexOf("Max FPS\0", entriesAt) - intSize;
-
-  if (insertAt < entriesAt) {
-    return null;
-  }
-
-  var entry = intToBytes(name.length) + name + intToBytes(windowed);
-
-  return save.slice(0, sizeAt) +
-    intToBytes(bytesToInt(sizeAt) + entry.length) +
-    save.slice(sizeAt + intSize, countAt) +
-    intToBytes(bytesToInt(countAt) + 1) +
-    save.slice(entriesAt, insertAt) +
-    entry +
-    save.slice(insertAt);
+  return save.slice(0, listAt < 0 ? endAt : listAt) + graphicsSettings + save.slice(endAt);
 }
 
 Game.Play = function() {
