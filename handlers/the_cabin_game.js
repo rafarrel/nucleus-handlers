@@ -17,7 +17,6 @@ Game.MaxPlayers = 4;
 
 // ---------- File System ----------
 Game.SymlinkGame = true;
-Game.SymlinkExe = false;
 Game.SymlinkFolders = true;
 Game.DirSymlinkExclusions = [
   "Engine\\Binaries\\ThirdParty\\Steamworks\\Steamv157\\Win64",
@@ -31,22 +30,14 @@ Game.UserProfileConfigPath = "AppData\\Local\\the_cabin_game\\Saved\\Config";
 Game.UserProfileSavePath = "AppData\\Local\\the_cabin_game\\Saved\\SaveGames";
 
 // ---------- Focus ----------
-Game.Hook.ForceFocus = false;
-// If this is blank and the game crashes, Nucleus matches unrelated programs' windows.
-Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the trailing spaces are intentional
+Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the real title ends in two spaces
 
 // ---------- Window manipulation ----------
 Game.SetWindowHookStart = true;
-// When true, the first window can stay minimized.
-Game.RefreshWindowAfterStart = false;
-// Keeps real focus off every game window, so they all rely on Proto Input's fake focus.
 Game.ToggleUnfocusOnInputsLock = true;
 
 // ---------- Input ----------
 Game.Hook.CustomDllEnabled = false;
-Game.Hook.DInputEnabled = false;
-Game.Hook.XInputEnabled = false;
-Game.Hook.XInputReroute = false;
 
 // ---------- Goldberg Emulator ----------
 Game.UseGoldberg = true;
@@ -67,36 +58,23 @@ Game.Description =
 
 // ---------- Support for multiple mice and keyboards ----------
 Game.SupportsMultipleKeyboardsAndMice = true;
-Game.LockInputAtStart = false;
 Game.LockInputSuspendsExplorer = true; // stops Alt+Tab and the Start menu triggering mid-game
 
-// Nucleus's older input system. Several of these default to true, and they fight with
-// Proto Input (dead clicks, stuck cursors), so all of them must be turned off here.
+// Nucleus's older input system is on by default and conflicts with Proto Input.
 Game.HookSetCursorPos = false;
 Game.HookGetCursorPos = false;
 Game.HookGetKeyState = false;
 Game.HookGetAsyncKeyState = false;
 Game.HookGetKeyboardState = false;
-Game.HookFilterRawInput = false;
-Game.HookFilterMouseMessages = false;
-Game.HookUseLegacyInput = false;
-Game.HookDontUpdateLegacyInMouseMsg = false;
 Game.HookMouseVisibility = false;
-Game.HookReRegisterRawInput = false;
 Game.HookReRegisterRawInputMouse = false;
 Game.HookReRegisterRawInputKeyboard = false;
 Game.SendNormalMouseInput = false;
 Game.SendNormalKeyboardInput = false;
-Game.SendScrollWheel = false;
-Game.ForwardRawKeyboardInput = false;
-Game.ForwardRawMouseInput = false;
 Game.DrawFakeMouseCursor = false;
 
 // ---------- Proto Input ----------
-Game.ProtoInput.InjectStartup = false;
-Game.ProtoInput.InjectRuntime_RemoteLoadMethod = false;
 Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
-Game.ProtoInput.InjectRuntime_EasyHookStealthMethod = false;
 Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 
 // These three stay on all the time. If RegisterRawInputHook is ever off, the game can claim raw
@@ -104,15 +82,7 @@ Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 Game.ProtoInput.RegisterRawInputHook = true;
 Game.ProtoInput.GetRawInputDataHook = true;
 Game.ProtoInput.MessageFilterHook = true;
-// The cursor hooks also wait for the lock. A player's fake cursor starts at 0,0, so turning
-// them on at launch tells the game that the mouse is in the window's corner, and it shows
-// a resize arrow there.
-Game.ProtoInput.GetCursorPosHook = false;
-Game.ProtoInput.SetCursorPosHook = false;
-Game.ProtoInput.GetKeyStateHook = false;
-Game.ProtoInput.GetAsyncKeyStateHook = false;
-Game.ProtoInput.GetKeyboardStateHook = false;
-Game.ProtoInput.CursorVisibilityHook = false;
+
 Game.ProtoInput.ClipCursorHook = true;
 Game.ProtoInput.ClipCursorHookCreatesFakeClip = true;
 Game.ProtoInput.FocusHooks = true;
@@ -124,11 +94,11 @@ Game.ProtoInput.SendMouseButtonMessages = true;
 Game.ProtoInput.SendMouseMovementMessages = true;
 Game.ProtoInput.SendKeyboardButtonMessages = true;
 
-Game.ProtoInput.EnableFocusMessageLoop = false;
 // WM_KILLFOCUS, WM_MOUSELEAVE, WM_MOUSEHOVER. The real mouse gets parked elsewhere while
 // input is locked, so without the last two the game can be told that the mouse has left.
 Game.ProtoInput.BlockedMessages = [0x0008, 0x02a3, 0x02a1];
 
+// Turned on when input locks. If the cursor hooks are on from launch, the game shows a resize arrow.
 function lockHooks() {
   var v = ProtoInput.Values;
   return [
