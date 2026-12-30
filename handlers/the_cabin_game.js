@@ -10,15 +10,12 @@
 
 // ---------- Game Info ----------
 Game.GameName = "The Cabin Game";
-// Names this game's folder in Nucleus's content folder, and its cover image.
-// Don't change it after release: Nucleus would treat this as a different game.
 Game.GUID = "TheCabinGame";
-// Used to find the Steam install, and passed to Goldberg as the app ID.
 Game.SteamID = "4406280";
 // The .exe in the game's root folder is only a launcher. This is the real game.
 Game.ExecutableName = "the_cabin_game-Win64-Shipping.exe";
-Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64"; // relative to the game's root folder
-Game.MaxPlayers = 4; // the game's own limit; Nucleus displays this but doesn't enforce it
+Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64";
+Game.MaxPlayers = 4;
 
 // ---------- File System ----------
 // Most folders are linked to the Steam install, not recreated. Unreal can misread
