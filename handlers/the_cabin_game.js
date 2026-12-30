@@ -55,10 +55,10 @@ Game.Description =
   "Run the game once through Steam before using this handler.\n\n" +
   "Once all instances have loaded, press END to lock input so each player " +
   "controls their own instance.\n\n" +
-  "Don't change the resolution or window type in the game's settings. It's " +
-  "normal for the resolution shown there to not match your window. Each " +
-  "window is already set to the right size.\n\n" +
-  "If you change it by accident, restart the game through Nucleus.";
+  "Keep the window type set to Windowed in the game's settings. If you " +
+  "change it by accident, restart the game through Nucleus.\n\n" +
+  "The resolution is set automatically for each player, so there's no need " +
+  "to change it in the game's settings.";
 
 // ---------- Support for multiple mice and keyboards ----------
 Game.SupportsMultipleKeyboardsAndMice = true;
