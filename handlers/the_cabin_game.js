@@ -130,15 +130,6 @@ function setLockHooks(handle, enabled) {
   });
 }
 
-// Sends WM_ACTIVATE and WM_ACTIVATEAPP to every window at this interval in milliseconds.
-// The other three types (WM_NCACTIVATE, WM_SETFOCUS, WM_MOUSEACTIVATE) are left off, because
-// some of them can break focus instead of helping.
-function focusMessages(interval) {
-  for (var i = 0; i < PlayerList.Count; i++) {
-    ProtoInput.StartFocusMessageLoop(PlayerList[i].ProtoInputInstanceHandle, interval, true, true, false, false, false);
-  }
-}
-
 // Windows only sends cursor updates to the window under the real mouse, and Nucleus parks that
 // in the top left window while input is locked. Without these, the other players' cursors stay
 // hidden when they open a menu during a match.
@@ -176,12 +167,24 @@ Game.ProtoInput.OnInputLocked = function() {
     ProtoInput.SetRawInputBypass(handle, false);
   }
 
-  // Tell every window at once that it is active, then stop. Repeating this while playing
-  // takes focus away from buttons as they are being clicked.
-  focusMessages(25); // milliseconds
+  // Locking input moves the real focus to Nucleus, so tell each game that it's still active.
+  // Only do this for a moment, because repeating it deselects buttons as they're clicked.
+  for (var j = 0; j < PlayerList.Count; j++) {
+    ProtoInput.StartFocusMessageLoop(
+      PlayerList[j].ProtoInputInstanceHandle,
+      25, // milliseconds
+      true, // WM_ACTIVATE
+      true, // WM_ACTIVATEAPP
+      false, // WM_NCACTIVATE
+      false, // WM_SETFOCUS
+      false // WM_MOUSEACTIVATE
+    );
+  }
+
   System.Threading.Thread.Sleep(200); // milliseconds
-  for (var p = 0; p < PlayerList.Count; p++) {
-    ProtoInput.StopFocusMessageLoop(PlayerList[p].ProtoInputInstanceHandle);
+
+  for (var k = 0; k < PlayerList.Count; k++) {
+    ProtoInput.StopFocusMessageLoop(PlayerList[k].ProtoInputInstanceHandle);
   }
 
   startCursorUpdates();
