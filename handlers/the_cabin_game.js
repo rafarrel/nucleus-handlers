@@ -2,8 +2,8 @@
 //
 // Steam page: https://store.steampowered.com/app/4406280/the_cabin_game/
 //
-// This handler is designed for the Steam edition of the game. Any other version
-// will need testing and may need changes to this script.
+// This handler is designed for the Steam version of the game. Any other version
+// will need testing and may require changes to this script.
 //
 // Section names and order follow the Nucleus handler API docs:
 // https://www.splitscreen.me/docs/handler-api/
