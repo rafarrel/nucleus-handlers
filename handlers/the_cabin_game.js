@@ -12,7 +12,6 @@
 Game.GameName = "The Cabin Game";
 Game.GUID = "TheCabinGame";
 Game.SteamID = "4406280";
-// The .exe in the game's root folder is only a launcher. This is the real game.
 Game.ExecutableName = "the_cabin_game-Win64-Shipping.exe";
 Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64";
 Game.MaxPlayers = 4;
@@ -20,15 +19,13 @@ Game.MaxPlayers = 4;
 // ---------- File System ----------
 Game.SymlinkGame = true;
 Game.SymlinkExe = false;
-// The game crashes on startup if its files are linked individually instead of by folder.
 Game.SymlinkFolders = true;
-// Don't link these folders. Nucleus adds files to them, which would change the Steam install.
+// Nucleus adds files to these folders, which would change the Steam install.
 Game.DirSymlinkExclusions = [
   "Engine\\Binaries\\ThirdParty\\Steamworks\\Steamv157\\Win64",
   "the_cabin_game\\Binaries\\Win64"
 ];
 Game.FileSymlinkExclusions = ["steam_api64.dll"];
-Game.FileSymlinkCopyInstead = ["tbb.dll", "tbb12.dll", "tbbmalloc.dll"];
 
 // ---------- Nucleus Co-op Environment ----------
 // Separate settings and saves per player.
@@ -133,6 +130,7 @@ Game.ProtoInput.FocusHooks = true;
 // show one of its own, so players can't see where they point without this.
 // (Game.ProtoInput.DrawFakeCursor is left off on purpose, because it draws from launch.)
 var drawCursors = true;
+Game.ProtoInput.EnableToggleFakeCursorVisibilityShortcut = true; // TEMP: Escape menu test (Home key)
 
 Game.ProtoInput.SendMouseWheelMessages = true;
 Game.ProtoInput.SendMouseButtonMessages = true;
