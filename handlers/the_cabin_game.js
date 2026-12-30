@@ -294,23 +294,6 @@ Game.Play = function() {
 
   var configFolder = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\";
 
-  // Unreal reapplies its saved resolution after launch, so make that match too.
-  var userSettings = configFolder + "GameUserSettings.ini";
-  if (System.IO.File.Exists(userSettings)) {
-    var section = "/Script/Engine.GameUserSettings";
-    Context.ModifySaveFile(userSettings, userSettings, Nucleus.SaveType.INI, [
-      new Nucleus.IniSaveInfo(section, "ResolutionSizeX", Context.Width),
-      new Nucleus.IniSaveInfo(section, "ResolutionSizeY", Context.Height),
-      new Nucleus.IniSaveInfo(section, "LastUserConfirmedResolutionSizeX", Context.Width),
-      new Nucleus.IniSaveInfo(section, "LastUserConfirmedResolutionSizeY", Context.Height),
-      new Nucleus.IniSaveInfo(section, "FullscreenMode", 2),
-      new Nucleus.IniSaveInfo(section, "LastConfirmedFullscreenMode", 2),
-      new Nucleus.IniSaveInfo(section, "PreferredFullscreenMode", 2)
-    ]);
-  } else {
-    Context.Log("the cabin game: settings file not found at " + userSettings);
-  }
-
   // Unreal crops the top and bottom of the view in wide windows, which looks
   // zoomed in. Keep the full height instead, except in tall windows.
   var axis = Context.AspectRatioDecimal < 1.2 ? "AspectRatio_MaintainXFOV" : "AspectRatio_MaintainYFOV";
