@@ -28,7 +28,6 @@ Game.DirSymlinkExclusions = [
 Game.FileSymlinkExclusions = ["steam_api64.dll"];
 
 // ---------- Nucleus Co-op Environment ----------
-// Separate settings and saves per player.
 Game.UseNucleusEnvironment = true;
 Game.UserProfileConfigPath = "AppData\\Local\\the_cabin_game\\Saved\\Config";
 Game.UserProfileSavePath = "AppData\\Local\\the_cabin_game\\Saved\\SaveGames";
@@ -40,7 +39,7 @@ Game.Hook.ForceFocus = false;
 Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the real title ends in two spaces
 
 // ---------- Window manipulation ----------
-Game.SetWindowHookStart = true; // stop the game from resizing its own window
+Game.SetWindowHookStart = true;
 // Off on purpose: this minimizes and restores each window, and the first one can stay minimized.
 Game.RefreshWindowAfterStart = false;
 // Give the real Windows focus to Nucleus when input locks (same as alt-tabbing to it first),
@@ -59,20 +58,18 @@ Game.Hook.XInputReroute = false;
 Game.UseGoldberg = true;
 
 // ---------- Extra ----------
-Game.HandlerInterval = 100; // milliseconds
-Game.PauseBetweenProcessGrab = 5; // seconds
+Game.HandlerInterval = 100;
+Game.PauseBetweenProcessGrab = 5;
 Game.PauseBetweenStarts = 5; // seconds
 Game.HideTaskbar = true;
 // Keeps the real Windows cursor hidden over the game. Otherwise it stays visible
 // in the top left corner of the screen, where Nucleus holds it while input is locked.
-// Proto Input still draws each player's own cursor.
 Game.HideCursor = true;
 
 Game.Description =
   "TEST BUILD. Run the game once normally before using this. Wait until every window is open and in place, then press END to lock input so each player gets their own keyboard, mouse and cursor. Click once with each mouse if its cursor is missing. Press END again to unlock, then CTRL+Q to close Nucleus and all instances.";
 
 // ---------- Support for multiple mice and keyboards ----------
-// Lets you assign keyboards and mice to players in the Nucleus UI.
 Game.SupportsMultipleKeyboardsAndMice = true;
 Game.LockInputAtStart = false;
 Game.LockInputToggleKey = 0x23; // End
@@ -101,8 +98,6 @@ Game.ForwardRawMouseInput = false;
 Game.DrawFakeMouseCursor = false;
 
 // ---------- Proto Input ----------
-// Proto Input gives each window its own keyboard, mouse and cursor.
-// It only takes over while input is locked (press End to lock or unlock).
 Game.ProtoInput.InjectStartup = false;
 Game.ProtoInput.InjectRuntime_RemoteLoadMethod = false;
 Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
@@ -113,22 +108,20 @@ Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 // input for itself, and then its window only gets input while it is the active one.
 Game.ProtoInput.RegisterRawInputHook = true;
 Game.ProtoInput.GetRawInputDataHook = true;
-Game.ProtoInput.MessageFilterHook = true; // its filters are only on while input is locked
+Game.ProtoInput.MessageFilterHook = true;
 // The cursor hooks also wait for the lock. A player's fake cursor starts at 0,0, so turning
 // them on at launch tells the game that the mouse is in the window's corner, and it shows
 // a resize arrow there.
 Game.ProtoInput.GetCursorPosHook = false;
 Game.ProtoInput.SetCursorPosHook = false;
-Game.ProtoInput.GetKeyStateHook = false; // the three key state hooks also wait for the lock
+Game.ProtoInput.GetKeyStateHook = false;
 Game.ProtoInput.GetAsyncKeyStateHook = false;
 Game.ProtoInput.GetKeyboardStateHook = false;
 Game.ProtoInput.CursorVisibilityHook = false;
 Game.ProtoInput.ClipCursorHook = true;
 Game.ProtoInput.ClipCursorHookCreatesFakeClip = true;
 Game.ProtoInput.FocusHooks = true;
-// Whether Nucleus draws a cursor for each player while input is locked. The game doesn't
-// show one of its own, so players can't see where they point without this.
-// (Game.ProtoInput.DrawFakeCursor is left off on purpose, because it draws from launch.)
+// Game.ProtoInput.DrawFakeCursor is left off on purpose, because it draws from launch.
 var drawCursors = true;
 
 Game.ProtoInput.SendMouseWheelMessages = true;
@@ -141,7 +134,6 @@ Game.ProtoInput.EnableFocusMessageLoop = false;
 // input is locked, so without the last two the game can be told that the mouse has left.
 Game.ProtoInput.BlockedMessages = [0x0008, 0x02a3, 0x02a1];
 
-// Hooks and filters switched on when input locks and off when it unlocks.
 function lockHooks() {
   var v = ProtoInput.Values;
   return [
@@ -188,7 +180,7 @@ function startCursorUpdates() {
     // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
     cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
       "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
-    cursorTimer.Interval = 100; // milliseconds
+    cursorTimer.Interval = 100;
     cursorTimer.add_Tick(sendCursorUpdates);
   }
   cursorTimer.Start();
@@ -206,7 +198,7 @@ Game.ProtoInput.OnInputLocked = function() {
     // The Fix version doesn't.
     ProtoInput.SetDrawFakeCursorFix(handle, true);
     ProtoInput.SetDrawFakeCursor(handle, drawCursors);
-    ProtoInput.SetRawInputBypass(handle, false); // each window only gets its own devices
+    ProtoInput.SetRawInputBypass(handle, false);
   }
 
   // Tell every window at once that it is active, then stop. Repeating this while playing
@@ -229,7 +221,7 @@ Game.ProtoInput.OnInputUnlocked = function() {
     for (var f = 0; f < filters.length; f++) ProtoInput.DisableMessageFilter(handle, filters[f]);
     ProtoInput.SetDrawFakeCursor(handle, false);
     ProtoInput.StopFocusMessageLoop(handle);
-    ProtoInput.SetRawInputBypass(handle, true); // normal mouse and keyboard work again
+    ProtoInput.SetRawInputBypass(handle, true);
   }
 };
 
@@ -293,7 +285,6 @@ function setWindowed(bytes) {
 }
 
 Game.Play = function() {
-  // Open at the final size and position, so there is less to correct later.
   Context.StartArguments =
     " -windowed -ResX=" + Context.Width + " -ResY=" + Context.Height + " -WinX=" + Context.PosX + " -WinY=" + Context.PosY;
 
