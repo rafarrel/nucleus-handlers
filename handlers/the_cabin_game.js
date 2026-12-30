@@ -1,21 +1,26 @@
 // Nucleus Co-op handler for The Cabin Game.
 //
-// Game install: https://store.steampowered.com/app/4406280/the_cabin_game/
-// 
-// This handler is designed to work with the Steam edition of the game. Any
-// other versions will need testing and potential modifications to this script. 
+// Steam page: https://store.steampowered.com/app/4406280/the_cabin_game/
+//
+// This handler is designed for the Steam edition of the game. Any other version
+// will need testing and may need changes to this script.
+//
+// Section names and order follow the Nucleus handler API docs:
+// https://www.splitscreen.me/docs/handler-api/
 
-// ---------- Game info ----------
+// ---------- Game Info ----------
 Game.GameName = "The Cabin Game";
+// Names this game's folder in Nucleus's content folder, and its cover image.
+// Don't change it after release: Nucleus would treat this as a different game.
 Game.GUID = "TheCabinGame";
+// Used to find the Steam install, and passed to Goldberg as the app ID.
 Game.SteamID = "4406280";
 // The .exe in the game's root folder is only a launcher. This is the real game.
 Game.ExecutableName = "the_cabin_game-Win64-Shipping.exe";
-Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64";
-Game.MaxPlayers = 4;
-Game.MaxPlayersOneMonitor = 4;
+Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64"; // relative to the game's root folder
+Game.MaxPlayers = 4; // the game's own limit; Nucleus displays this but doesn't enforce it
 
-// ---------- Instance files ----------
+// ---------- File System ----------
 // Most folders are linked to the Steam install, not recreated. Unreal can misread
 // the size of game data files that are linked one by one, and then crash on load.
 // The two folders below must stay real: Nucleus adds Goldberg's files there, and
@@ -27,33 +32,55 @@ Game.SymlinkFolders = true;
 Game.FileSymlinkExclusions = ["steam_api64.dll", "steam_appid.txt"];
 Game.FileSymlinkCopyInstead = ["D3D12Core.dll", "tbb.dll", "tbb12.dll", "tbbmalloc.dll"];
 
-// ---------- Steam emulation ----------
-Game.UseGoldberg = true;
-
-// ---------- Separate settings and saves per player ----------
+// ---------- Nucleus Co-op Environment ----------
+// Separate settings and saves per player.
 Game.UseNucleusEnvironment = true;
 Game.UserProfileConfigPath = "AppData\\Local\\the_cabin_game\\Saved\\Config";
 Game.UserProfileSavePath = "AppData\\Local\\the_cabin_game\\Saved\\SaveGames";
 
-// ---------- Launch timing (seconds) ----------
-Game.HandlerInterval = 100;
-Game.PauseBetweenProcessGrab = 5;
-Game.PauseBetweenStarts = 5;
+// ---------- Focus ----------
+Game.Hook.ForceFocus = false;
+// Never leave this blank: if the game crashes, Nucleus searches by window title,
+// and a blank one matches unrelated programs.
+Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the real title ends in two spaces
 
-// ---------- Windows ----------
+// ---------- Window manipulation ----------
 Game.SetWindowHookStart = true; // stop the game from resizing its own window
 // Off on purpose: this minimizes and restores each window, and the first one can stay minimized.
 Game.RefreshWindowAfterStart = false;
-Game.HideTaskbar = true;
+// Give the real Windows focus to Nucleus when input locks (same as alt-tabbing to it first),
+// so that no game window has it and all of them rely equally on Proto Input's fake focus.
+Game.ToggleUnfocusOnInputsLock = true;
 
 // ---------- Input ----------
+// The game has no controller support. XInputEnabled only makes controllers show up
+// in the Nucleus UI, so one can stand in as a second player for layout tests.
+Game.Hook.CustomDllEnabled = false;
+Game.Hook.DInputEnabled = false;
+Game.Hook.XInputEnabled = true;
+Game.Hook.XInputReroute = false;
+
+// ---------- Goldberg Emulator ----------
+Game.UseGoldberg = true;
+
+// ---------- Extra ----------
+Game.HandlerInterval = 100; // milliseconds
+Game.PauseBetweenProcessGrab = 5; // seconds
+Game.PauseBetweenStarts = 5; // seconds
+Game.HideTaskbar = true;
+// Keeps the real Windows cursor hidden over the game. Otherwise it stays visible
+// in the top left corner of the screen, where Nucleus holds it while input is locked.
+// Proto Input still draws each player's own cursor.
+Game.HideCursor = true;
+
+Game.Description =
+  "TEST BUILD. Run the game once normally before using this. Wait until every window is open and in place, then press END to lock input so each player gets their own keyboard, mouse and cursor. Click once with each mouse if its cursor is missing. Press END again to unlock, then CTRL+Q to close Nucleus and all instances.";
+
+// ---------- Support for multiple mice and keyboards ----------
 // Lets you assign keyboards and mice to players in the Nucleus UI.
 Game.SupportsMultipleKeyboardsAndMice = true;
 Game.LockInputAtStart = false;
 Game.LockInputToggleKey = 0x23; // End
-// Give the real Windows focus to Nucleus when input locks (same as alt-tabbing to it first),
-// so that no game window has it and all of them rely equally on Proto Input's fake focus.
-Game.ToggleUnfocusOnInputsLock = true;
 Game.LockInputSuspendsExplorer = true; // stops Alt+Tab and the Start menu triggering mid-game
 
 // Nucleus's older input system. Several of these default to true, and they fight with
@@ -77,11 +104,8 @@ Game.SendScrollWheel = false;
 Game.ForwardRawKeyboardInput = false;
 Game.ForwardRawMouseInput = false;
 Game.DrawFakeMouseCursor = false;
-// The one exception. Keeps the real Windows cursor hidden over the game. Otherwise it stays visible
-// in the top left corner of the screen, where Nucleus holds it while input is locked.
-// Proto Input still draws each player's own cursor.
-Game.HideCursor = true;
 
+// ---------- Proto Input ----------
 // Proto Input gives each window its own keyboard, mouse and cursor.
 // It only takes over while input is locked (press End to lock or unlock).
 Game.ProtoInput.InjectStartup = false;
@@ -187,20 +211,7 @@ Game.ProtoInput.OnInputUnlocked = function() {
   }
 };
 
-// The game has no controller support. XInputEnabled only makes controllers show up
-// in the Nucleus UI, so one can stand in as a second player for layout tests.
-Game.Hook.CustomDllEnabled = false;
-Game.Hook.DInputEnabled = false;
-Game.Hook.XInputEnabled = true;
-Game.Hook.XInputReroute = false;
-Game.Hook.ForceFocus = false;
-// Never leave this blank: if the game crashes, Nucleus searches by window title,
-// and a blank one matches unrelated programs.
-Game.Hook.ForceFocusWindowName = "the_cabin_game  "; // the real title ends in two spaces
-
-Game.Description =
-  "TEST BUILD. Run the game once normally before using this. Wait until every window is open and in place, then press END to lock input so each player gets their own keyboard, mouse and cursor. Click once with each mouse if its cursor is missing. Press END again to unlock, then CTRL+Q to close Nucleus and all instances.";
-
+// ---------- Game.Play ----------
 // The game keeps its own "Window Type" setting in SettingsData.sav and reapplies it at
 // startup, overriding everything else. If the entry is missing, it goes fullscreen, which
 // stretches the picture and minimizes the window when it loses focus.
