@@ -58,7 +58,8 @@ Game.Description =
   "Keep the window type set to Windowed in the game's settings. If you " +
   "change it by accident, restart the game through Nucleus.\n\n" +
   "The resolution is set automatically for each player, so there's no need " +
-  "to change it in the game's settings.\n\n" +
+  "to change it in the game's settings. The main menu background may look " +
+  "stretched in split screen, but the game itself will look normal.\n\n" +
   "Have fun!";
 
 // ---------- Support for multiple mice and keyboards ----------
