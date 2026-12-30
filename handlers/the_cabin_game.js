@@ -18,16 +18,17 @@ Game.BinariesFolder = "the_cabin_game\\Binaries\\Win64";
 Game.MaxPlayers = 4;
 
 // ---------- File System ----------
-// Most folders are linked to the Steam install, not recreated. Unreal can misread
-// the size of game data files that are linked one by one, and then crash on load.
-// The two folders below must stay real: Nucleus adds Goldberg's files there, and
-// in a linked folder those would end up in the original Steam install.
-Game.DirSymlinkExclusions = ["Engine\\Binaries\\ThirdParty\\Steamworks\\Steamv157\\Win64", "the_cabin_game\\Binaries\\Win64"];
 Game.SymlinkGame = true;
 Game.SymlinkExe = false;
+// The game crashes on startup if its files are linked individually instead of by folder.
 Game.SymlinkFolders = true;
-Game.FileSymlinkExclusions = ["steam_api64.dll", "steam_appid.txt"];
-Game.FileSymlinkCopyInstead = ["D3D12Core.dll", "tbb.dll", "tbb12.dll", "tbbmalloc.dll"];
+// Don't link these folders. Nucleus adds files to them, which would change the Steam install.
+Game.DirSymlinkExclusions = [
+  "Engine\\Binaries\\ThirdParty\\Steamworks\\Steamv157\\Win64",
+  "the_cabin_game\\Binaries\\Win64"
+];
+Game.FileSymlinkExclusions = ["steam_api64.dll"];
+Game.FileSymlinkCopyInstead = ["tbb.dll", "tbb12.dll", "tbbmalloc.dll"];
 
 // ---------- Nucleus Co-op Environment ----------
 // Separate settings and saves per player.
