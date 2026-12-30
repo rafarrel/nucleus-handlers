@@ -76,8 +76,8 @@ Game.DrawFakeMouseCursor = false;
 Game.ProtoInput.InjectRuntime_EasyHookMethod = true;
 Game.ProtoInput.FreezeExternalInputWhenInputNotLocked = true;
 
-// These three stay on all the time. If RegisterRawInputHook is ever off, the game can claim raw
-// input for itself, and then its window only gets input while it is the active one.
+// Keep these on from launch, not just while input is locked. Otherwise, only the window
+// that was clicked last gets input, instead of every player's window.
 Game.ProtoInput.RegisterRawInputHook = true;
 Game.ProtoInput.GetRawInputDataHook = true;
 Game.ProtoInput.MessageFilterHook = true;
@@ -85,17 +85,17 @@ Game.ProtoInput.MessageFilterHook = true;
 Game.ProtoInput.ClipCursorHook = true;
 Game.ProtoInput.ClipCursorHookCreatesFakeClip = true;
 Game.ProtoInput.FocusHooks = true;
-// Game.ProtoInput.DrawFakeCursor is left off on purpose, because it draws from launch.
-var drawCursors = true;
 
 Game.ProtoInput.SendMouseWheelMessages = true;
 Game.ProtoInput.SendMouseButtonMessages = true;
 Game.ProtoInput.SendMouseMovementMessages = true;
 Game.ProtoInput.SendKeyboardButtonMessages = true;
 
-// WM_KILLFOCUS, WM_MOUSELEAVE, WM_MOUSEHOVER. The real mouse gets parked elsewhere while
-// input is locked, so without the last two the game can be told that the mouse has left.
-Game.ProtoInput.BlockedMessages = [0x0008, 0x02a3, 0x02a1];
+Game.ProtoInput.BlockedMessages = [
+  0x0008, // WM_KILLFOCUS
+  0x02a3, // WM_MOUSELEAVE
+  0x02a1 // WM_MOUSEHOVER
+];
 
 // Turned on when input locks. If the cursor hooks are on from launch, the game shows a resize arrow.
 function lockHooks() {
@@ -161,7 +161,7 @@ Game.ProtoInput.OnInputLocked = function() {
     // The default drawing leaves trails when Windows display scaling is above 100%.
     // The Fix version doesn't.
     ProtoInput.SetDrawFakeCursorFix(handle, true);
-    ProtoInput.SetDrawFakeCursor(handle, drawCursors);
+    ProtoInput.SetDrawFakeCursor(handle, true);
     ProtoInput.SetRawInputBypass(handle, false);
   }
 
