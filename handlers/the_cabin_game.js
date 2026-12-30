@@ -97,32 +97,6 @@ Game.ProtoInput.BlockedMessages = [
   0x02a1 // WM_MOUSEHOVER
 ];
 
-// Windows only sends cursor updates to the window under the real mouse, which is parked in the
-// top left. Send them to every window, or the other players' cursors stay hidden in menus.
-var cursorTimer = null;
-
-function sendCursorUpdates() {
-  for (var i = 0; i < PlayerList.Count; i++) {
-    var data = PlayerList[i].ProcessData;
-    if (!data || !data.HWnd) {
-      continue;
-    }
-    var hwnd = data.HWnd.NativePtr;
-    importNamespace("Win32").Functions.PostMessage(hwnd, 0x0020, hwnd.ToInt32(), 0x02000001); // WM_SETCURSOR
-  }
-}
-
-function startCursorUpdates() {
-  if (cursorTimer === null) {
-    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
-    cursorTimer = System.Activator.CreateInstance(System.Type.GetType(
-      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
-    cursorTimer.Interval = 100; // milliseconds
-    cursorTimer.add_Tick(sendCursorUpdates);
-  }
-  cursorTimer.Start();
-}
-
 // Enables/disables the hooks and filters that should only be active while input is locked.
 function setLockHooks(handle, enabled) {
   var v = ProtoInput.Values;
@@ -154,6 +128,41 @@ function setLockHooks(handle, enabled) {
       ProtoInput.DisableMessageFilter(handle, id);
     }
   });
+}
+
+var cursorUpdateTimer = null; // shared so that unlocking can stop it
+
+function startCursorUpdateTimer() {
+  // Sends cursor updates to every player's window, so that their cursors appear in in-game menus.
+  // Windows only sends them to the window under the real mouse, which Nucleus holds in the top left
+  // corner of the screen while input is locked.
+  function sendCursorUpdatesToEveryWindow() {
+    for (var i = 0; i < PlayerList.Count; i++) {
+      var data = PlayerList[i].ProcessData;
+
+      if (!data || !data.HWnd) {
+        continue;
+      }
+
+      var windowHandle = data.HWnd.NativePtr;
+
+      importNamespace("Win32").Functions.PostMessage(
+        windowHandle,
+        0x0020, // WM_SETCURSOR
+        windowHandle.ToInt32(),
+        0x02000001 // the mouse moved inside the window
+      );
+    }
+  }
+
+  if (cursorUpdateTimer === null) {
+    // This kind of timer runs on the same thread as the lock callbacks, so they can't overlap.
+    cursorUpdateTimer = System.Activator.CreateInstance(System.Type.GetType(
+      "System.Windows.Forms.Timer, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089"));
+    cursorUpdateTimer.Interval = 100; // milliseconds
+    cursorUpdateTimer.add_Tick(sendCursorUpdatesToEveryWindow);
+  }
+  cursorUpdateTimer.Start();
 }
 
 Game.ProtoInput.OnInputLocked = function() {
@@ -188,12 +197,12 @@ Game.ProtoInput.OnInputLocked = function() {
     ProtoInput.StopFocusMessageLoop(PlayerList[k].ProtoInputInstanceHandle);
   }
 
-  startCursorUpdates();
+  startCursorUpdateTimer();
 };
 
 Game.ProtoInput.OnInputUnlocked = function() {
-  if (cursorTimer !== null) {
-    cursorTimer.Stop();
+  if (cursorUpdateTimer !== null) {
+    cursorUpdateTimer.Stop();
   }
 
   for (var i = 0; i < PlayerList.Count; i++) {
