@@ -295,8 +295,29 @@ Game.Play = function() {
   var configFolder = Context.EnvironmentPlayer + Context.UserProfileConfigPath + "\\Windows\\";
 
   // Unreal crops the top and bottom of the view in wide windows, which looks
-  // zoomed in. Keep the full height instead, except in tall windows.
-  var axis = Context.AspectRatioDecimal < 1.2 ? "AspectRatio_MaintainXFOV" : "AspectRatio_MaintainYFOV";
+  // zoomed in. Show more of the game instead, so nothing is cut off.
+  //
+  // Each window's width divided by its height, on a 16:9 monitor:
+  //
+  //   +-------+     +---+---+     +---+---+
+  //   |       |     |   |   |     |   |   |
+  //   +-------+     +---+---+     |   |   |
+  //   |       |     |   |   |     |   |   |
+  //   +-------+     +---+---+     +---+---+
+  //     3.56          1.78          0.89
+  //  more on the     same as     more above
+  //     sides      full screen    and below
+  //
+  // MaintainYFOV shows the same height as full screen and adjusts the width.
+  // MaintainXFOV shows the same width as full screen and adjusts the height.
+
+  var axis = "AspectRatio_MaintainYFOV";
+
+  // Windows narrower than 16:9 would lose the sides that way.
+  if (Context.AspectRatioDecimal < 16 / 9) {
+    axis = "AspectRatio_MaintainXFOV";
+  }
+
   var engineSettings = configFolder + "Engine.ini";
   Context.ModifySaveFile(engineSettings, engineSettings, Nucleus.SaveType.INI, [
     new Nucleus.IniSaveInfo("/Script/Engine.LocalPlayer", "AspectRatioAxisConstraint", axis)
