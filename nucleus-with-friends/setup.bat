@@ -1,17 +1,12 @@
 @echo off
-rem This script starts the setup tool. Run it with administrator privileges.
+rem Sets up a PC to play Nucleus Co-op games with friends on another network.
+rem
+rem Run it as administrator. It's safe to run again, because anything that's
+rem already installed is left alone.
 
 if not exist "%~dp0modules\main.ps1" (
   echo modules\main.ps1 couldn't be found.
   echo Unzip the whole folder, then run setup.bat from there.
-  pause
-  exit /b 1
-)
-
-fltmc >nul 2>&1
-if errorlevel 1 (
-  echo This needs administrator rights.
-  echo Right-click setup.bat and choose "Run as administrator".
   pause
   exit /b 1
 )

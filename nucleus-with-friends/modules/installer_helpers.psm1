@@ -13,6 +13,31 @@ function Save-WebFile($Url, $Path) {
   Invoke-WebRequest -Uri $Url -OutFile $Path -UseBasicParsing
 }
 
+# Downloads a file from a GitHub repository's latest release and checks that it
+# matches the hash on GitHub. The file name can have wildcards.
+function Save-GitHubRelease($Repository, $FileName, $Path) {
+  $release = Invoke-RestMethod `
+    "https://api.github.com/repos/$Repository/releases/latest"
+  $file = $release.assets |
+    Where-Object { $_.name -like $FileName } |
+    Select-Object -First 1
+
+  if (-not $file) {
+    throw "$FileName isn't in the latest release of $Repository."
+  }
+
+  $megabytes = [Math]::Ceiling($file.size / 1MB)
+  Write-Host "   Found $($file.name) $($release.tag_name) ($megabytes MB)"
+  Save-WebFile $file.browser_download_url $Path
+
+  $hash = (Get-FileHash $Path -Algorithm SHA256).Hash
+
+  if ("sha256:$hash" -ne $file.digest) {
+    throw ("$($file.name) doesn't match its hash on GitHub, so it wasn't " +
+      "used. Run setup.bat again.")
+  }
+}
+
 # Runs an installer and stops the setup if it reports an error.
 function Invoke-Installer($File, $Arguments) {
   $newerVersionInstalled = 1638
@@ -37,6 +62,7 @@ function Get-RestartNeeded {
 
 Export-ModuleMember -Function @(
   "Save-WebFile",
+  "Save-GitHubRelease",
   "Invoke-Installer",
   "Get-RestartNeeded"
 )

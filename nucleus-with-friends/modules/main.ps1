@@ -1,0 +1,57 @@
+# This script orchestrates all the steps in the setup tool.
+#
+# It should be called by setup.bat instead of directly, so that it can be run as
+# administrator by right-clicking, without opening PowerShell first.
+
+$ErrorActionPreference = "Stop"
+
+$NucleusFolder = "C:\NucleusCo-op"
+$TempFolder = Join-Path $env:TEMP "nucleus-friend-setup"
+
+function Write-Step($Text) {
+  Write-Host "`n== $Text" -ForegroundColor Cyan
+}
+
+try {
+  $user = [Security.Principal.WindowsPrincipal] `
+    [Security.Principal.WindowsIdentity]::GetCurrent()
+  $administrator = [Security.Principal.WindowsBuiltInRole]::Administrator
+
+  if (-not $user.IsInRole($administrator)) {
+    throw ("This needs administrator rights. Right-click setup.bat and " +
+      "choose `"Run as administrator`".")
+  }
+
+  Import-Module "$PSScriptRoot\installer_helpers.psm1"
+  Import-Module "$PSScriptRoot\install_nucleus.psm1"
+
+  Write-Host "This will:`n"
+  Write-Host " - Install Nucleus Co-op in $NucleusFolder"
+  Write-Host " - Tell Microsoft Defender not to scan that folder, because it"
+  Write-Host "   wrongly flags some of Nucleus's files"
+  Write-Host " - Install Microsoft Visual C++ if it's missing`n"
+
+  if ((Read-Host "Continue? (y/n)") -match "^y") {
+    New-Item $TempFolder -ItemType Directory -Force | Out-Null
+
+    Write-Step "Installing Nucleus Co-op"
+    Install-Nucleus -Folder $NucleusFolder -TempFolder $TempFolder
+
+    Write-Host "`nDone! Open $NucleusFolder\NucleusCoop.exe to start it." `
+      -ForegroundColor Green
+
+    if (Get-RestartNeeded) {
+      Write-Host "`nThis PC needs to restart before you play. Save your work." `
+        -ForegroundColor Yellow
+
+      if ((Read-Host "Restart now? (y/n)") -match "^y") {
+        Restart-Computer
+      }
+    }
+  }
+} catch {
+  Write-Host "`nSetup stopped: $_" -ForegroundColor Red
+} finally {
+  Remove-Item $TempFolder -Recurse -Force -ErrorAction SilentlyContinue
+  Read-Host "`nPress Enter to close"
+}
