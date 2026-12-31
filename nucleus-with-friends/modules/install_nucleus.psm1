@@ -59,19 +59,8 @@ function Install-VisualCpp($TempFolder) {
     $name = "vc_redist.$arch.exe"
     $installer = Join-Path $TempFolder $name
     Save-WebFile "https://aka.ms/vc14/$name" $installer
-    Assert-SignedByMicrosoft $installer
+    Assert-SignedBy "Microsoft Corporation" $installer
     Invoke-Installer $installer "/install /quiet /norestart"
-  }
-}
-
-function Assert-SignedByMicrosoft($Path) {
-  $signature = Get-AuthenticodeSignature $Path
-  $signer = $signature.SignerCertificate.Subject
-
-  if ($signature.Status -ne "Valid" -or
-      $signer -notlike "*Microsoft Corporation*") {
-    $name = Split-Path $Path -Leaf
-    throw "$name isn't signed by Microsoft, so it wasn't run."
   }
 }
 

@@ -38,6 +38,17 @@ function Save-GitHubRelease($Repository, $FileName, $Path) {
   }
 }
 
+# Stops the setup if a file isn't signed by the publisher it should be from.
+function Assert-SignedBy($Publisher, $Path) {
+  $signature = Get-AuthenticodeSignature $Path
+  $signer = $signature.SignerCertificate.Subject
+
+  if ($signature.Status -ne "Valid" -or $signer -notlike "*$Publisher*") {
+    $name = Split-Path $Path -Leaf
+    throw "$name isn't signed by $Publisher, so it wasn't run."
+  }
+}
+
 # Runs an installer and stops the setup if it reports an error.
 function Invoke-Installer($File, $Arguments) {
   $newerVersionInstalled = 1638
@@ -63,6 +74,7 @@ function Get-RestartNeeded {
 Export-ModuleMember -Function @(
   "Save-WebFile",
   "Save-GitHubRelease",
+  "Assert-SignedBy",
   "Invoke-Installer",
   "Get-RestartNeeded"
 )

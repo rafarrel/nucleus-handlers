@@ -25,6 +25,7 @@ try {
   Import-Module "$PSScriptRoot\installer_helpers.psm1"
   Import-Module "$PSScriptRoot\install_nucleus.psm1"
   Import-Module "$PSScriptRoot\configure_nucleus.psm1"
+  Import-Module "$PSScriptRoot\connect_vpn.psm1"
 
   Write-Host "Nucleus With Friends`n" -ForegroundColor Cyan
   Write-Host "This sets up your PC to play Nucleus Co-op games with friends on"
@@ -32,7 +33,8 @@ try {
   Write-Host "If you continue, it will:`n"
   Write-Host " - Install Nucleus Co-op in $NucleusFolder"
   Write-Host " - Exclude it from Microsoft Defender (which wrongly flags it)"
-  Write-Host " - Install Microsoft Visual C++ if it's missing`n"
+  Write-Host " - Install Microsoft Visual C++ if it's missing"
+  Write-Host " - Install a VPN (ZeroTier) and join the network you choose`n"
 
   if ((Read-Host "Continue? (y/n)") -notmatch "^y") {
     return
@@ -46,7 +48,12 @@ try {
   Write-Step "Configuring Nucleus Co-op"
   Set-NucleusConfig -Folder $NucleusFolder
 
+  Write-Step "Connecting to the VPN"
+  Connect-Vpn -TempFolder $TempFolder
+
   Write-Host "`nDone!" -ForegroundColor Green
+  Write-Host "`nAsk the VPN's owner to approve your PC. You'll connect"
+  Write-Host "automatically after that."
 
   if (Get-RestartNeeded) {
     Write-Host "`nThis PC needs to restart before you play. Save your work." `
