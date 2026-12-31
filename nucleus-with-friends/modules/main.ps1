@@ -31,24 +31,27 @@ try {
   Write-Host "If you continue, it will:`n"
   Write-Host " - Install Nucleus Co-op in $NucleusFolder"
   Write-Host " - Exclude it from Microsoft Defender (which wrongly flags it)"
-  Write-Host " - Install Microsoft Visual C++ if it's missing`n"
+  Write-Host " - Install Microsoft Visual C++ if it's missing"
+  Write-Host " - Add Nucleus Co-op to the Start menu`n"
 
-  if ((Read-Host "Continue? (y/n)") -match "^y") {
-    New-Item $TempFolder -ItemType Directory -Force | Out-Null
+  if ((Read-Host "Continue? (y/n)") -notmatch "^y") {
+    return
+  }
 
-    Write-Step "Installing Nucleus Co-op"
-    Install-Nucleus -Folder $NucleusFolder -TempFolder $TempFolder
+  New-Item $TempFolder -ItemType Directory -Force | Out-Null
 
-    Write-Host "`nDone! Open $NucleusFolder\NucleusCoop.exe to start it." `
-      -ForegroundColor Green
+  Write-Step "Installing Nucleus Co-op"
+  Install-Nucleus -Folder $NucleusFolder -TempFolder $TempFolder
 
-    if (Get-RestartNeeded) {
-      Write-Host "`nThis PC needs to restart before you play. Save your work." `
-        -ForegroundColor Yellow
+  Write-Host "`nDone! You can open Nucleus Co-op from the Start menu." `
+    -ForegroundColor Green
 
-      if ((Read-Host "Restart now? (y/n)") -match "^y") {
-        Restart-Computer
-      }
+  if (Get-RestartNeeded) {
+    Write-Host "`nThis PC needs to restart before you play. Save your work." `
+      -ForegroundColor Yellow
+
+    if ((Read-Host "Restart now? (y/n)") -match "^y") {
+      Restart-Computer
     }
   }
 } catch {

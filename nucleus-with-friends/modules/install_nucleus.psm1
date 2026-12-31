@@ -8,6 +8,7 @@ function Install-Nucleus($Folder, $TempFolder) {
   Add-DefenderExclusion $Folder
   Install-VisualCpp $TempFolder
   Install-NucleusFiles $Folder $TempFolder
+  Add-StartMenuShortcut $Folder
 }
 
 # ---------- Microsoft Defender ----------
@@ -135,6 +136,20 @@ function Get-SevenZip($TempFolder) {
   }
 
   return $sevenZip.FullName
+}
+
+# ---------- Start menu ----------
+
+# Adds Nucleus to the Start menu for everyone who uses this PC.
+function Add-StartMenuShortcut($Folder) {
+  $startMenu = [Environment]::GetFolderPath("CommonPrograms")
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut("$startMenu\Nucleus Co-op.lnk")
+  $shortcut.TargetPath = "$Folder\NucleusCoop.exe"
+  $shortcut.WorkingDirectory = $Folder
+  $shortcut.Save()
+
+  Write-Host "   Nucleus Co-op is in the Start menu."
 }
 
 Export-ModuleMember -Function Install-Nucleus
