@@ -24,6 +24,7 @@ try {
 
   Import-Module "$PSScriptRoot\installer_helpers.psm1"
   Import-Module "$PSScriptRoot\install_nucleus.psm1"
+  Import-Module "$PSScriptRoot\configure_nucleus.psm1"
 
   Write-Host "Nucleus With Friends`n" -ForegroundColor Cyan
   Write-Host "This sets up your PC to play Nucleus Co-op games with friends on"
@@ -31,8 +32,7 @@ try {
   Write-Host "If you continue, it will:`n"
   Write-Host " - Install Nucleus Co-op in $NucleusFolder"
   Write-Host " - Exclude it from Microsoft Defender (which wrongly flags it)"
-  Write-Host " - Install Microsoft Visual C++ if it's missing"
-  Write-Host " - Add Nucleus Co-op to the Start menu`n"
+  Write-Host " - Install Microsoft Visual C++ if it's missing`n"
 
   if ((Read-Host "Continue? (y/n)") -notmatch "^y") {
     return
@@ -42,6 +42,9 @@ try {
 
   Write-Step "Installing Nucleus Co-op"
   Install-Nucleus -Folder $NucleusFolder -TempFolder $TempFolder
+
+  Write-Step "Configuring Nucleus Co-op"
+  Set-NucleusConfig -Folder $NucleusFolder
 
   Write-Host "`nDone! You can open Nucleus Co-op from the Start menu." `
     -ForegroundColor Green
