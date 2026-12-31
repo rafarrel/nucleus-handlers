@@ -46,8 +46,7 @@ try {
   Write-Step "Configuring Nucleus Co-op"
   Set-NucleusConfig -Folder $NucleusFolder
 
-  Write-Host "`nDone! You can open Nucleus Co-op from the Start menu." `
-    -ForegroundColor Green
+  Write-Host "`nDone!" -ForegroundColor Green
 
   if (Get-RestartNeeded) {
     Write-Host "`nThis PC needs to restart before you play. Save your work." `
