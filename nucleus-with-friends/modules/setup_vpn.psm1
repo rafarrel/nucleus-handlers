@@ -10,11 +10,10 @@ function Install-Vpn($NucleusFolder, $TempFolder) {
   $networkId = Join-Network
   Add-VpnTasks $networkId
 
-  # Both shortcuts open Nucleus. The regular one is for playing locally with the
-  # VPN off, and the other is for playing online with it on.
-  Add-Shortcut "Nucleus Co-op" "Nucleus VPN Off" $NucleusFolder
+  # Both shortcuts open Nucleus, with the VPN on or off.
   Add-Shortcut "Nucleus Co-op (Online)" "Nucleus VPN On" $NucleusFolder
-  Write-Host "   Nucleus Co-op and Nucleus Co-op (Online) are in the Start menu."
+  Add-Shortcut "Nucleus Co-op (Offline)" "Nucleus VPN Off" $NucleusFolder
+  Write-Host "   Nucleus Co-op (Online) and (Offline) are in the Start menu."
 
   # Joining the network turned the VPN on. That was only to ask its owner to
   # approve this PC, so turn it off now. The online shortcut turns it back on.

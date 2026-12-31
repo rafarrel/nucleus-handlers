@@ -6,7 +6,10 @@
 $ErrorActionPreference = "Stop"
 
 $NucleusFolder = "C:\NucleusCo-op"
-$TempFolder = Join-Path $env:TEMP "nucleus-friend-setup"
+
+# Installers are downloaded here and run as administrator. Only administrators
+# can change files in Program Files, so other programs can't swap them.
+$TempFolder = "$env:ProgramFiles\nucleus-setup-temp"
 
 function Write-Step($Text) {
   Write-Host "`n== $Text" -ForegroundColor Cyan
@@ -54,8 +57,8 @@ try {
   Write-Host "`nDone!" -ForegroundColor Green
   Write-Host "`nAsk the VPN's owner to approve your PC. After that, open these"
   Write-Host "from the Start menu:`n"
-  Write-Host " - Nucleus Co-op (Online) to play with friends over the VPN"
-  Write-Host " - Nucleus Co-op to play on this PC only, with the VPN off"
+  Write-Host " - Nucleus Co-op (Online) to play with friends over the internet"
+  Write-Host " - Nucleus Co-op (Offline) when everyone is in the same place"
 
   if (Get-RestartNeeded) {
     Write-Host "`nThis PC needs to restart before you play. Save your work." `
