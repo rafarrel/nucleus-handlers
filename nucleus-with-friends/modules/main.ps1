@@ -25,7 +25,10 @@ try {
   Import-Module "$PSScriptRoot\installer_helpers.psm1"
   Import-Module "$PSScriptRoot\install_nucleus.psm1"
 
-  Write-Host "This will:`n"
+  Write-Host "Nucleus With Friends`n" -ForegroundColor Cyan
+  Write-Host "This sets up your PC to play Nucleus Co-op games with friends on"
+  Write-Host "another network.`n"
+  Write-Host "If you continue, it will:`n"
   Write-Host " - Install Nucleus Co-op in $NucleusFolder"
   Write-Host " - Tell Microsoft Defender not to scan that folder, because it"
   Write-Host "   wrongly flags some of Nucleus's files"
