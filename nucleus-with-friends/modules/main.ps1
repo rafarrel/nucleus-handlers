@@ -30,8 +30,7 @@ try {
   Write-Host "another network.`n"
   Write-Host "If you continue, it will:`n"
   Write-Host " - Install Nucleus Co-op in $NucleusFolder"
-  Write-Host " - Tell Microsoft Defender not to scan that folder, because it"
-  Write-Host "   wrongly flags some of Nucleus's files"
+  Write-Host " - Exclude it from Microsoft Defender (which wrongly flags it)"
   Write-Host " - Install Microsoft Visual C++ if it's missing`n"
 
   if ((Read-Host "Continue? (y/n)") -match "^y") {
