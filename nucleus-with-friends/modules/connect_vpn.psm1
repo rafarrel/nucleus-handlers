@@ -12,7 +12,10 @@ function Connect-Vpn($TempFolder) {
 
 # ---------- Install ----------
 
-$ZeroTierUrl = "https://download.zerotier.com/dist/ZeroTierOne.msi"
+# This version is from before the December 2026 breach at ZeroTier. Its hash is
+# from Microsoft's winget catalog, so the check doesn't depend on ZeroTier.
+$ZeroTierUrl = "https://download.zerotier.com/RELEASES/1.16.1/dist/ZeroTierOne.msi"
+$ZeroTierHash = "60E609D272DF41B37517308D92AC8D95917875AFF68662DD0001792FB8B7BC7D"
 
 function Install-ZeroTier($TempFolder) {
   if (Test-Path $ZeroTierCli) {
@@ -22,7 +25,11 @@ function Install-ZeroTier($TempFolder) {
 
   $msi = Join-Path $TempFolder "ZeroTier.msi"
   Save-WebFile $ZeroTierUrl $msi
-  Assert-SignedBy "ZeroTier" $msi
+
+  if ((Get-FileHash $msi -Algorithm SHA256).Hash -ne $ZeroTierHash) {
+    throw "ZeroTier's installer doesn't match its known hash, so it wasn't run."
+  }
+
   Invoke-Installer "msiexec.exe" "/i `"$msi`" /qn /norestart"
 }
 
