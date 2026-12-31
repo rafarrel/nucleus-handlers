@@ -25,7 +25,7 @@ try {
   Import-Module "$PSScriptRoot\installer_helpers.psm1"
   Import-Module "$PSScriptRoot\install_nucleus.psm1"
   Import-Module "$PSScriptRoot\configure_nucleus.psm1"
-  Import-Module "$PSScriptRoot\connect_vpn.psm1"
+  Import-Module "$PSScriptRoot\setup_vpn.psm1"
 
   Write-Host "Nucleus With Friends`n" -ForegroundColor Cyan
   Write-Host "This sets up your PC to play Nucleus Co-op games with friends on"
@@ -48,12 +48,14 @@ try {
   Write-Step "Configuring Nucleus Co-op"
   Set-NucleusConfig -Folder $NucleusFolder
 
-  Write-Step "Connecting to the VPN"
-  Connect-Vpn -TempFolder $TempFolder
+  Write-Step "Setting up the VPN"
+  Install-Vpn -NucleusFolder $NucleusFolder -TempFolder $TempFolder
 
   Write-Host "`nDone!" -ForegroundColor Green
-  Write-Host "`nAsk the VPN's owner to approve your PC. You'll connect"
-  Write-Host "automatically after that."
+  Write-Host "`nAsk the VPN's owner to approve your PC. After that, open these"
+  Write-Host "from the Start menu:`n"
+  Write-Host " - Nucleus Co-op (Online) to play with friends over the VPN"
+  Write-Host " - Nucleus Co-op to play on this PC only, with the VPN off"
 
   if (Get-RestartNeeded) {
     Write-Host "`nThis PC needs to restart before you play. Save your work." `
