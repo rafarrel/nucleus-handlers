@@ -29,7 +29,8 @@ $ZeroTierUrl = "https://download.zerotier.com/RELEASES/1.16.2/dist/ZeroTierOne.m
 $ZeroTierHash = "42514072B0FE44B8F66E0395BCD23A0B1D1642C28ED00831F1527B2F41B14670"
 
 function Install-ZeroTier($TempFolder) {
-  if (Test-Path $ZeroTierCli) {
+  # Check for its service, because uninstalling ZeroTier leaves some files behind.
+  if (Get-Service "ZeroTier*") {
     Write-Host "   ZeroTier is already installed."
     return
   }
